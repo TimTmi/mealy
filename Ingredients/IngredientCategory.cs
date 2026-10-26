@@ -1,8 +1,10 @@
+using System;
+
 namespace mealy.Ingredients;
 
 public class IngredientCategory(
-    string id, string name)
+    Guid id, string name)
 {
-    public string Id { get; } = id;
+    public Guid Id { get; } = id;
     public string Name { get; } = name;
 }
