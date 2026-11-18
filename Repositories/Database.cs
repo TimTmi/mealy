@@ -1,12 +1,15 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace mealy.Repositories;
 
 /// <summary>
 /// Owns the app's single SQLite connection and brings its schema up to <see cref="SchemaVersion"/>.
-/// Tables are STRICT. Guids are stored as lowercase TEXT (bind <c>id.ToString()</c>: the library binds a
-/// raw Guid as uppercase TEXT, which the id CHECK rejects), decimals as TEXT, dates as TEXT yyyy-MM-dd.
+/// Tables are STRICT. Guids are stored as lowercase TEXT (the library would bind a raw Guid as uppercase
+/// TEXT, which the id CHECK rejects), decimals as invariant TEXT, dates as TEXT yyyy-MM-dd; repositories
+/// bind through <see cref="Execute"/> / <see cref="Query{T}"/>, which apply these formats.
 /// </summary>
 public sealed class Database : IDisposable
 {
@@ -60,19 +63,54 @@ public sealed class Database : IDisposable
         transaction.Commit();
     }
 
-    private void Execute(string sql)
+    /// <summary>Runs a statement. Parameter values go through <see cref="ToDbValue"/>.</summary>
+    internal void Execute(string sql, params (string Name, object Value)[] parameters)
     {
-        using var command = Connection.CreateCommand();
-        command.CommandText = sql;
+        using var command = Command(sql, parameters);
         command.ExecuteNonQuery();
+    }
+
+    /// <summary>Runs a query and maps every row; the reader is closed before returning.</summary>
+    internal List<T> Query<T>(
+        string sql, Func<SqliteDataReader, T> map, params (string Name, object Value)[] parameters)
+    {
+        using var command = Command(sql, parameters);
+        using var reader = command.ExecuteReader();
+        var rows = new List<T>();
+        while (reader.Read())
+        {
+            rows.Add(map(reader));
+        }
+
+        return rows;
     }
 
     private object? Scalar(string sql)
     {
-        using var command = Connection.CreateCommand();
-        command.CommandText = sql;
+        using var command = Command(sql, []);
         return command.ExecuteScalar();
     }
+
+    private SqliteCommand Command(string sql, (string Name, object Value)[] parameters)
+    {
+        var command = Connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, ToDbValue(value));
+        }
+
+        return command;
+    }
+
+    // The single place domain values become column values, so storage formats can't drift per query.
+    private static object ToDbValue(object value) => value switch
+    {
+        Guid guid => guid.ToString(),
+        DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        decimal number => number.ToString(CultureInfo.InvariantCulture),
+        _ => value,
+    };
 
     // References to other entities use the default ON DELETE NO ACTION: with immediate constraints it blocks
     // deleting a referenced row just like RESTRICT, but reports SQLITE_CONSTRAINT_FOREIGNKEY, which
