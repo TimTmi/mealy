@@ -74,6 +74,9 @@ public sealed class Database : IDisposable
         return command.ExecuteScalar();
     }
 
+    // References to other entities use the default ON DELETE NO ACTION: with immediate constraints it blocks
+    // deleting a referenced row just like RESTRICT, but reports SQLITE_CONSTRAINT_FOREIGNKEY, which
+    // repositories translate to EntityInUseException (RESTRICT reports a generic trigger constraint).
     private const string SchemaV1 = """
         CREATE TABLE unit (
             id   TEXT NOT NULL PRIMARY KEY CHECK (id = lower(id) AND length(id) = 36),
@@ -98,8 +101,8 @@ public sealed class Database : IDisposable
         CREATE TABLE ingredient (
             id          TEXT NOT NULL PRIMARY KEY CHECK (id = lower(id) AND length(id) = 36),
             name        TEXT NOT NULL,
-            unit_id     TEXT NOT NULL REFERENCES unit (id) ON DELETE RESTRICT,
-            category_id TEXT NOT NULL REFERENCES ingredient_category (id) ON DELETE RESTRICT
+            unit_id     TEXT NOT NULL REFERENCES unit (id),
+            category_id TEXT NOT NULL REFERENCES ingredient_category (id)
         ) STRICT;
         CREATE INDEX ix_ingredient_unit_id ON ingredient (unit_id);
         CREATE INDEX ix_ingredient_category_id ON ingredient (category_id);
@@ -107,14 +110,14 @@ public sealed class Database : IDisposable
         CREATE TABLE dish (
             id          TEXT NOT NULL PRIMARY KEY CHECK (id = lower(id) AND length(id) = 36),
             name        TEXT NOT NULL,
-            category_id TEXT NOT NULL REFERENCES dish_category (id) ON DELETE RESTRICT
+            category_id TEXT NOT NULL REFERENCES dish_category (id)
         ) STRICT;
         CREATE INDEX ix_dish_category_id ON dish (category_id);
 
         CREATE TABLE dish_ingredient (
             dish_id       TEXT    NOT NULL REFERENCES dish (id) ON DELETE CASCADE,
             position      INTEGER NOT NULL,
-            ingredient_id TEXT    NOT NULL REFERENCES ingredient (id) ON DELETE RESTRICT,
+            ingredient_id TEXT    NOT NULL REFERENCES ingredient (id),
             amount        TEXT    NOT NULL,
             PRIMARY KEY (dish_id, position)
         ) STRICT;
@@ -129,7 +132,7 @@ public sealed class Database : IDisposable
             id           TEXT    NOT NULL PRIMARY KEY CHECK (id = lower(id) AND length(id) = 36),
             plan_id      TEXT    NOT NULL REFERENCES plan (id) ON DELETE CASCADE,
             position     INTEGER NOT NULL,
-            meal_type_id TEXT    NOT NULL REFERENCES meal_type (id) ON DELETE RESTRICT,
+            meal_type_id TEXT    NOT NULL REFERENCES meal_type (id),
             UNIQUE (plan_id, position)
         ) STRICT;
         CREATE INDEX ix_meal_meal_type_id ON meal (meal_type_id);
@@ -137,7 +140,7 @@ public sealed class Database : IDisposable
         CREATE TABLE meal_dish (
             meal_id  TEXT    NOT NULL REFERENCES meal (id) ON DELETE CASCADE,
             position INTEGER NOT NULL,
-            dish_id  TEXT    NOT NULL REFERENCES dish (id) ON DELETE RESTRICT,
+            dish_id  TEXT    NOT NULL REFERENCES dish (id),
             PRIMARY KEY (meal_id, position)
         ) STRICT;
         CREATE INDEX ix_meal_dish_dish_id ON meal_dish (dish_id);
