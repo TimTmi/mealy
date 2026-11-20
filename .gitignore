@@ -5,3 +5,7 @@
 # Other
 .idea/
 *.DotSettings.user
+
+# Test build output
+tests/**/bin/
+tests/**/obj/

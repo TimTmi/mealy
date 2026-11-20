@@ -1,0 +1,163 @@
+using mealy.Repositories;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace mealy.Tests;
+
+public sealed class DatabaseTests : IDisposable
+{
+    private const string GramId = "ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c";
+    private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
+    private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
+
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"mealy-test-{Guid.NewGuid()}.db");
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        File.Delete(_path);
+    }
+
+    [Fact]
+    public void NewDatabase_IsAtCurrentVersion_WithSeededLookups()
+    {
+        using var db = new Database(":memory:");
+
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(db, "PRAGMA user_version"));
+        Assert.Equal(7, Scalar<long>(db, "SELECT count(*) FROM unit"));
+        Assert.Equal(7, Scalar<long>(db, "SELECT count(*) FROM ingredient_category"));
+        Assert.Equal(6, Scalar<long>(db, "SELECT count(*) FROM dish_category"));
+        Assert.Equal(4, Scalar<long>(db, "SELECT count(*) FROM meal_type"));
+        Assert.Equal("g", Scalar<string>(db, $"SELECT name FROM unit WHERE id = '{GramId}'"));
+    }
+
+    [Fact]
+    public void Reopening_DoesNotReseed_SoUserDeletionsStick()
+    {
+        using (var db = new Database(_path))
+        {
+            Execute(db, $"DELETE FROM unit WHERE id = '{GramId}'");
+        }
+
+        using var reopened = new Database(_path);
+        Assert.Equal(6, Scalar<long>(reopened, "SELECT count(*) FROM unit"));
+    }
+
+    [Fact]
+    public void Opening_NewerSchemaVersion_Throws()
+    {
+        using (var db = new Database(_path))
+        {
+            Execute(db, $"PRAGMA user_version = {Database.SchemaVersion + 1}");
+        }
+
+        Assert.Throws<InvalidOperationException>(() => new Database(_path));
+    }
+
+    [Fact]
+    public void ForeignKeys_AreEnforced()
+    {
+        using var db = new Database(":memory:");
+
+        Assert.Equal(1, Scalar<long>(db, "PRAGMA foreign_keys"));
+        var ex = Assert.Throws<SqliteException>(() =>
+            InsertIngredient(db, Guid.NewGuid(), unitId: Guid.NewGuid().ToString()));
+        Assert.Contains("FOREIGN KEY", ex.Message);
+    }
+
+    [Fact]
+    public void DeletingReferencedLookup_IsRestricted()
+    {
+        using var db = new Database(":memory:");
+        InsertIngredient(db, Guid.NewGuid(), GramId);
+
+        var ex = Assert.Throws<SqliteException>(() => Execute(db, $"DELETE FROM unit WHERE id = '{GramId}'"));
+        Assert.Contains("FOREIGN KEY", ex.Message);
+    }
+
+    [Fact]
+    public void DeletingOwner_CascadesToOwnedChildren()
+    {
+        using var db = new Database(":memory:");
+        var ingredientId = Guid.NewGuid();
+        var dishId = Guid.NewGuid();
+        var planId = Guid.NewGuid();
+        var mealId = Guid.NewGuid();
+        InsertIngredient(db, ingredientId, GramId);
+        Execute(db, $"""
+            INSERT INTO dish VALUES ('{dishId}', 'Salad', '{MainId}');
+            INSERT INTO dish_ingredient VALUES ('{dishId}', 0, '{ingredientId}', '150.5');
+            INSERT INTO plan VALUES ('{planId}', '2026-11-18');
+            INSERT INTO meal VALUES ('{mealId}', '{planId}', 0, '641bdf6d-06cf-49a9-8f21-a39b03fe860b');
+            INSERT INTO meal_dish VALUES ('{mealId}', 0, '{dishId}');
+            """);
+
+        Assert.Throws<SqliteException>(() => Execute(db, $"DELETE FROM dish WHERE id = '{dishId}'"));
+
+        Execute(db, $"DELETE FROM plan WHERE id = '{planId}'");
+        Assert.Equal(0, Scalar<long>(db, "SELECT count(*) FROM meal"));
+        Assert.Equal(0, Scalar<long>(db, "SELECT count(*) FROM meal_dish"));
+
+        Execute(db, $"DELETE FROM dish WHERE id = '{dishId}'");
+        Assert.Equal(0, Scalar<long>(db, "SELECT count(*) FROM dish_ingredient"));
+    }
+
+    [Fact]
+    public void RawGuidParameter_IsRejected()
+    {
+        using var db = new Database(":memory:");
+        using var command = db.Connection.CreateCommand();
+        command.CommandText = "INSERT INTO unit (id, name) VALUES ($id, 'cup')";
+        command.Parameters.AddWithValue("$id", Guid.NewGuid()); // library binds uppercase TEXT
+
+        Assert.Throws<SqliteException>(() => command.ExecuteNonQuery());
+
+        command.Parameters["$id"].Value = Guid.NewGuid().ToString();
+        command.ExecuteNonQuery();
+    }
+
+    [Fact]
+    public void LookupNames_AreUniqueIgnoringCase()
+    {
+        using var db = new Database(":memory:");
+
+        Assert.Throws<SqliteException>(() =>
+            Execute(db, $"INSERT INTO unit VALUES ('{Guid.NewGuid()}', 'G')"));
+    }
+
+    [Fact]
+    public void PlanDate_MustBeIsoDate()
+    {
+        using var db = new Database(":memory:");
+
+        Assert.Throws<SqliteException>(() =>
+            Execute(db, $"INSERT INTO plan VALUES ('{Guid.NewGuid()}', '18/11/2026')"));
+    }
+
+    [Fact]
+    public void PlanDate_IsUnique()
+    {
+        using var db = new Database(":memory:");
+        Execute(db, $"INSERT INTO plan VALUES ('{Guid.NewGuid()}', '2026-11-18')");
+
+        Assert.Throws<SqliteException>(() =>
+            Execute(db, $"INSERT INTO plan VALUES ('{Guid.NewGuid()}', '2026-11-18')"));
+    }
+
+    private static void InsertIngredient(Database db, Guid id, string unitId) =>
+        Execute(db, $"INSERT INTO ingredient VALUES ('{id}', 'Tomato', '{unitId}', '{ProduceId}')");
+
+    private static void Execute(Database db, string sql)
+    {
+        using var command = db.Connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    private static T Scalar<T>(Database db, string sql)
+    {
+        using var command = db.Connection.CreateCommand();
+        command.CommandText = sql;
+        return (T)command.ExecuteScalar()!;
+    }
+}
