@@ -15,11 +15,6 @@ run/main_scene="uid://du0qxkye182pl"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
 
-[display]
-
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
-
 [dotnet]
 
 project/assembly_name="mealy"

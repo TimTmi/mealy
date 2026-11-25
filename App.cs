@@ -23,6 +23,8 @@ public partial class App : Control
 
     public override void _EnterTree()
     {
+        GetWindow().ContentScaleFactor = DisplayServer.ScreenGetScale();
+
         try
         {
             _database = new Database(ProjectSettings.GlobalizePath(DatabasePath));
