@@ -84,7 +84,7 @@ public sealed class DishRepositoryTests : RepositoryTestBase
     {
         var dish = SaveDish("Salad");
         Plans.Upsert(new mealy.Plans.Plan(
-            Guid.NewGuid(), new DateOnly(2026, 11, 18), [new mealy.Plans.Meal(Guid.NewGuid(), Dinner, [dish])]));
+            Guid.NewGuid(), new DateOnly(2026, 11, 18), [new mealy.Plans.Meal(Guid.NewGuid(), Dinner, [new mealy.Plans.MealDish(dish)])]));
 
         Assert.Throws<EntityInUseException>(() => Dishes.Delete(dish.Id));
     }

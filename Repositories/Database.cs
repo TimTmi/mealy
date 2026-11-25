@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     public SqliteConnection Connection { get; }
 
@@ -53,6 +53,11 @@ public sealed class Database : IDisposable
         {
             Execute(SchemaV1);
             Execute(SeedV1);
+        }
+
+        if (version < 2)
+        {
+            Execute(SchemaV2);
         }
 
         if (version < SchemaVersion)
@@ -182,6 +187,11 @@ public sealed class Database : IDisposable
             PRIMARY KEY (meal_id, position)
         ) STRICT;
         CREATE INDEX ix_meal_dish_dish_id ON meal_dish (dish_id);
+        """;
+
+    // Leftovers are eaten but not cooked again, so the shopping list skips them.
+    private const string SchemaV2 = """
+        ALTER TABLE meal_dish ADD COLUMN is_leftover INTEGER NOT NULL DEFAULT 0 CHECK (is_leftover IN (0, 1));
         """;
 
     // Fixed ids (lowercase Guid "D" format, matching Guid.ToString()) so defaults are stable across installs.

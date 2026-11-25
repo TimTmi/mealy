@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 
 namespace mealy.Repositories;
 
-/// <summary>Stores a plan together with its owned meals and each meal's dish list (in order).</summary>
+/// <summary>Stores a plan together with its owned meals and each meal's dish list (in order, with leftover flags).</summary>
 public sealed class PlanRepository(Database db, IRepository<MealType> mealTypes, IRepository<Dish> dishes)
     : IRepository<Plan>
 {
@@ -39,9 +39,14 @@ public sealed class PlanRepository(Database db, IRepository<MealType> mealTypes,
                 ("$id", meal.Id), ("$plan", entity.Id), ("$position", mealPosition), ("$type", meal.Type.Id));
             for (var dishPosition = 0; dishPosition < meal.Dishes.Count; dishPosition++)
             {
+                var mealDish = meal.Dishes[dishPosition];
                 db.Execute(
-                    "INSERT INTO meal_dish (meal_id, position, dish_id) VALUES ($meal, $position, $dish)",
-                    ("$meal", meal.Id), ("$position", dishPosition), ("$dish", meal.Dishes[dishPosition].Id));
+                    """
+                    INSERT INTO meal_dish (meal_id, position, dish_id, is_leftover)
+                    VALUES ($meal, $position, $dish, $leftover)
+                    """,
+                    ("$meal", meal.Id), ("$position", dishPosition), ("$dish", mealDish.Dish.Id),
+                    ("$leftover", mealDish.IsLeftover));
             }
         }
 
@@ -66,10 +71,10 @@ public sealed class PlanRepository(Database db, IRepository<MealType> mealTypes,
             parameters).ToLookup(m => m.PlanId);
         var mealDishes = db.Query(
             $"""
-            SELECT md.meal_id, md.dish_id FROM meal_dish md JOIN meal m ON m.id = md.meal_id
+            SELECT md.meal_id, md.dish_id, md.is_leftover FROM meal_dish md JOIN meal m ON m.id = md.meal_id
             {(id is null ? "" : "WHERE m.plan_id = $id")} ORDER BY md.meal_id, md.position
             """,
-            r => (MealId: r.GetGuid(0), DishId: r.GetGuid(1)),
+            r => (MealId: r.GetGuid(0), DishId: r.GetGuid(1), IsLeftover: r.GetBoolean(2)),
             parameters).ToLookup(md => md.MealId);
 
         var mealType = References.Resolver(mealTypes);
@@ -80,7 +85,9 @@ public sealed class PlanRepository(Database db, IRepository<MealType> mealTypes,
                 p.Date,
                 meals[p.Id]
                     .Select(m => new Meal(
-                        m.Id, mealType(m.TypeId), mealDishes[m.Id].Select(md => dish(md.DishId)).ToList()))
+                        m.Id,
+                        mealType(m.TypeId),
+                        mealDishes[m.Id].Select(md => new MealDish(dish(md.DishId), md.IsLeftover)).ToList()))
                     .ToList()))
             .ToList();
     }

@@ -15,8 +15,8 @@ public sealed class PlanRepositoryTests : RepositoryTestBase
         var salad = SaveDish("Salad", (tomato, 2m));
         var soup = SaveDish("Soup", (tomato, 4m));
         var plan = new Plan(Guid.NewGuid(), Today, [
-            new Meal(Guid.NewGuid(), Dinner, [soup, salad]),
-            new Meal(Guid.NewGuid(), Breakfast, [salad]),
+            new Meal(Guid.NewGuid(), Dinner, [new MealDish(soup), new MealDish(salad)]),
+            new Meal(Guid.NewGuid(), Breakfast, [new MealDish(salad, isLeftover: true)]),
         ]);
 
         Plans.Upsert(plan);
@@ -25,17 +25,20 @@ public sealed class PlanRepositoryTests : RepositoryTestBase
         Assert.Equal(Today, loaded.Date);
         Assert.Equal(plan.Meals.Select(m => m.Id), loaded.Meals.Select(m => m.Id));
         Assert.Equal(["Dinner", "Breakfast"], loaded.Meals.Select(m => m.Type.Name));
-        Assert.Equal(["Soup", "Salad"], loaded.Meals[0].Dishes.Select(d => d.Name));
-        Assert.Equal(4m, loaded.Meals[0].Dishes[0].Ingredients[0].Amount);
+        Assert.Equal(["Soup", "Salad"], loaded.Meals[0].Dishes.Select(d => d.Dish.Name));
+        Assert.Equal(4m, loaded.Meals[0].Dishes[0].Dish.Ingredients[0].Amount);
+        Assert.Equal([false, false], loaded.Meals[0].Dishes.Select(d => d.IsLeftover));
+        var leftover = Assert.Single(loaded.Meals[1].Dishes);
+        Assert.Equal(("Salad", true), (leftover.Dish.Name, leftover.IsLeftover));
     }
 
     [Fact]
     public void Upsert_Existing_ReplacesMeals()
     {
         var salad = SaveDish("Salad");
-        var plan = new Plan(Guid.NewGuid(), Today, [new Meal(Guid.NewGuid(), Dinner, [salad])]);
+        var plan = new Plan(Guid.NewGuid(), Today, [new Meal(Guid.NewGuid(), Dinner, [new MealDish(salad)])]);
         Plans.Upsert(plan);
-        var lunch = new Meal(Guid.NewGuid(), Breakfast, [salad, salad]);
+        var lunch = new Meal(Guid.NewGuid(), Breakfast, [new MealDish(salad), new MealDish(salad)]);
 
         Plans.Upsert(new Plan(plan.Id, Today.AddDays(1), [lunch]));
 
@@ -69,7 +72,7 @@ public sealed class PlanRepositoryTests : RepositoryTestBase
     [Fact]
     public void Delete_RemovesOwnedMeals()
     {
-        var plan = new Plan(Guid.NewGuid(), Today, [new Meal(Guid.NewGuid(), Dinner, [SaveDish("Salad")])]);
+        var plan = new Plan(Guid.NewGuid(), Today, [new Meal(Guid.NewGuid(), Dinner, [new MealDish(SaveDish("Salad"))])]);
         Plans.Upsert(plan);
 
         Plans.Delete(plan.Id);

@@ -55,6 +55,30 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public void OpeningV1Database_AddsLeftoverFlag_KeepingRows()
+    {
+        var mealId = Guid.NewGuid();
+        var dishId = Guid.NewGuid();
+        using (var db = new Database(_path))
+        {
+            // Back to the v1 shape: meal_dish without is_leftover.
+            Execute(db, $"""
+                ALTER TABLE meal_dish DROP COLUMN is_leftover;
+                PRAGMA user_version = 1;
+                INSERT INTO dish VALUES ('{dishId}', 'Salad', '{MainId}');
+                INSERT INTO plan VALUES ('{Guid.NewGuid()}', '2026-11-18');
+                INSERT INTO meal SELECT '{mealId}', id, 0, '641bdf6d-06cf-49a9-8f21-a39b03fe860b' FROM plan;
+                INSERT INTO meal_dish VALUES ('{mealId}', 0, '{dishId}');
+                """);
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(0, Scalar<long>(migrated, $"SELECT is_leftover FROM meal_dish WHERE meal_id = '{mealId}'"));
+        Assert.Throws<SqliteException>(() => Execute(migrated, "UPDATE meal_dish SET is_leftover = 2"));
+    }
+
+    [Fact]
     public void ForeignKeys_AreEnforced()
     {
         using var db = new Database(":memory:");
@@ -89,7 +113,7 @@ public sealed class DatabaseTests : IDisposable
             INSERT INTO dish_ingredient VALUES ('{dishId}', 0, '{ingredientId}', '150.5');
             INSERT INTO plan VALUES ('{planId}', '2026-11-18');
             INSERT INTO meal VALUES ('{mealId}', '{planId}', 0, '641bdf6d-06cf-49a9-8f21-a39b03fe860b');
-            INSERT INTO meal_dish VALUES ('{mealId}', 0, '{dishId}');
+            INSERT INTO meal_dish (meal_id, position, dish_id) VALUES ('{mealId}', 0, '{dishId}');
             """);
 
         Assert.Throws<SqliteException>(() => Execute(db, $"DELETE FROM dish WHERE id = '{dishId}'"));
