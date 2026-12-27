@@ -5,7 +5,10 @@ using mealy.Repositories;
 
 namespace mealy.Tests;
 
-/// <summary>Fresh in-memory database per test, with every repository wired the way the app will.</summary>
+/// <summary>
+/// Fresh in-memory database per test, with every repository wired the way the app will. Seeded lookups stay;
+/// seeded ingredients are removed so tests control which ingredients exist and which lookups are in use.
+/// </summary>
 public abstract class RepositoryTestBase : IDisposable
 {
     protected static readonly Unit Gram = new(Guid.Parse("ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c"), "g");
@@ -33,6 +36,10 @@ public abstract class RepositoryTestBase : IDisposable
         Ingredients = new IngredientRepository(Db, Units, IngredientCategories);
         Dishes = new DishRepository(Db, Ingredients, DishCategories);
         Plans = new PlanRepository(Db, MealTypes, Dishes);
+
+        using var command = Db.Connection.CreateCommand();
+        command.CommandText = "DELETE FROM ingredient";
+        command.ExecuteNonQuery();
     }
 
     public void Dispose() => Db.Dispose();

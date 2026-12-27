@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     public SqliteConnection Connection { get; }
 
@@ -64,6 +64,11 @@ public sealed class Database : IDisposable
         {
             RenameDuplicateIngredientsV3();
             Execute(SchemaV3);
+        }
+
+        if (version < 4)
+        {
+            Execute(SeedV4);
         }
 
         if (version < SchemaVersion)
@@ -265,5 +270,41 @@ public sealed class Database : IDisposable
             ('ab324611-f457-4079-af11-bc12b248625a', 'Lunch'),
             ('dc04bd9f-f805-48b0-bcf8-c478bf9478c7', 'Dinner'),
             ('f79f29a5-4f1c-4df4-9b11-6c8dfd8e3b3c', 'Snack');
+        """;
+
+    // Common ingredients on fixed ids, pointing at the v1 seed lookups. Skips a row whose unit or category
+    // the user deleted, or whose name (or id) is taken, so it is safe on an existing database.
+    private const string SeedV4 = """
+        WITH seed (id, name, unit_id, category_id) AS (VALUES
+            ('df7b3019-1b69-489c-984c-631bbf3f5846', 'Onion', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('eb98d264-0ba5-431a-959f-89bfce6db1fa', 'Garlic', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('9243ff64-274a-4d89-b088-7b2956112d2f', 'Tomato', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('97c7fb7b-b8b4-4c1d-be30-856469271422', 'Potato', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('a1222813-8c17-4eaf-ab3c-a131a15b8e10', 'Carrot', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('1cdef04a-276d-4181-b682-5b6719897d9a', 'Chicken breast', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '1a522775-4742-4d73-b087-a4fb5a8605dc'),
+            ('e257492f-0db2-4790-99de-66b106b0c5dc', 'Ground beef', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '1a522775-4742-4d73-b087-a4fb5a8605dc'),
+            ('0814d91f-2d0d-42be-8796-8562ac765f5d', 'Bacon', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '1a522775-4742-4d73-b087-a4fb5a8605dc'),
+            ('74f1b056-cf51-47bb-ab3a-d0fa41c05198', 'Salmon fillet', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '1a522775-4742-4d73-b087-a4fb5a8605dc'),
+            ('79e55e89-d60c-41d2-b05f-3838eb697437', 'Eggs', '297e4751-47e8-4f6f-86d6-b79f27f38676', '35fa4040-a223-4f2f-bd23-8dbc4e94f4d6'),
+            ('e69a02f4-0c53-407b-9a12-4b8f6a47e929', 'Milk', 'ddc2430f-2559-496c-8fe0-43f1abff6887', '35fa4040-a223-4f2f-bd23-8dbc4e94f4d6'),
+            ('29ea37fe-10df-4db5-946a-698b456a264d', 'Butter', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '35fa4040-a223-4f2f-bd23-8dbc4e94f4d6'),
+            ('58deb313-bdbb-4d39-8486-da404a71c369', 'Cheddar cheese', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '35fa4040-a223-4f2f-bd23-8dbc4e94f4d6'),
+            ('e4dbdac6-96e2-4b6a-8e2b-6716e54a4644', 'Rice', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', 'c1359684-1f13-43a9-99b2-072c71642755'),
+            ('ff6ff6b3-8236-4b26-933c-e4b2f42ea74c', 'Pasta', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', 'c1359684-1f13-43a9-99b2-072c71642755'),
+            ('77670b85-ebd3-49bf-a4af-ecdcd051b282', 'Bread', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', 'c1359684-1f13-43a9-99b2-072c71642755'),
+            ('bfc4f31e-d667-4f8e-a86b-c5351d085fb0', 'Flour', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', 'c1359684-1f13-43a9-99b2-072c71642755'),
+            ('9abcee64-d286-4209-b2dd-e0f0e4960657', 'Olive oil', 'ddc2430f-2559-496c-8fe0-43f1abff6887', '5f25ed3b-c8c0-4dbb-b57b-e70a35ff8011'),
+            ('82b412d7-ccd7-439c-9b2d-46e07c1d229c', 'Sugar', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '5f25ed3b-c8c0-4dbb-b57b-e70a35ff8011'),
+            ('71581d8d-c0d5-49d3-a02f-9bb1ef588880', 'Canned tomatoes', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '5f25ed3b-c8c0-4dbb-b57b-e70a35ff8011'),
+            ('002da633-76b6-466c-9e34-307165b34301', 'Chicken stock', 'ddc2430f-2559-496c-8fe0-43f1abff6887', '5f25ed3b-c8c0-4dbb-b57b-e70a35ff8011'),
+            ('7a781ebf-703d-4f08-a4a4-8177e2504b07', 'Salt', '4374b9c0-f1df-44e3-8557-54f4a485131e', '2b58386a-1d78-4c84-b0ea-a850642a5727'),
+            ('9d1d3781-0cd6-424b-b80a-7b35574c3eb8', 'Black pepper', '4374b9c0-f1df-44e3-8557-54f4a485131e', '2b58386a-1d78-4c84-b0ea-a850642a5727'),
+            ('7a1cf8fe-3c39-4036-ae41-a24a5d83052d', 'Soy sauce', 'fc41ed19-325b-47e7-b177-461e83dc7383', '2b58386a-1d78-4c84-b0ea-a850642a5727'),
+            ('31851833-ac22-4012-a4a0-47eca82b6188', 'Frozen peas', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '769871da-a090-45c0-ab8a-ce9b2efbbe95'))
+        INSERT INTO ingredient (id, name, unit_id, category_id)
+        SELECT id, name, unit_id, category_id FROM seed
+        WHERE EXISTS (SELECT 1 FROM unit WHERE unit.id = seed.unit_id)
+          AND EXISTS (SELECT 1 FROM ingredient_category WHERE ingredient_category.id = seed.category_id)
+        ON CONFLICT DO NOTHING;
         """;
 }
