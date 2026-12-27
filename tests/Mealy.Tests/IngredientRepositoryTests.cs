@@ -40,6 +40,14 @@ public sealed class IngredientRepositoryTests : RepositoryTestBase
     }
 
     [Fact]
+    public void Upsert_DuplicateNameIgnoringCase_Throws()
+    {
+        SaveIngredient("Tomato");
+
+        Assert.Throws<DuplicateEntityException>(() => SaveIngredient("TOMATO"));
+    }
+
+    [Fact]
     public void Delete_UsedByDish_Throws()
     {
         var tomato = SaveIngredient("Tomato");

@@ -61,8 +61,9 @@ public sealed class DatabaseTests : IDisposable
         var dishId = Guid.NewGuid();
         using (var db = new Database(_path))
         {
-            // Back to the v1 shape: meal_dish without is_leftover.
+            // Back to the v1 shape: meal_dish without is_leftover, ingredient names not unique.
             Execute(db, $"""
+                DROP INDEX ux_ingredient_name;
                 ALTER TABLE meal_dish DROP COLUMN is_leftover;
                 PRAGMA user_version = 1;
                 INSERT INTO dish VALUES ('{dishId}', 'Salad', '{MainId}');
@@ -76,6 +77,26 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
         Assert.Equal(0, Scalar<long>(migrated, $"SELECT is_leftover FROM meal_dish WHERE meal_id = '{mealId}'"));
         Assert.Throws<SqliteException>(() => Execute(migrated, "UPDATE meal_dish SET is_leftover = 2"));
+    }
+
+    [Fact]
+    public void OpeningV2Database_MakesIngredientNamesUnique_RenamingDuplicates()
+    {
+        using (var db = new Database(_path))
+        {
+            // Back to the v2 shape: ingredient names not unique, with clashes ignoring case.
+            Execute(db, "DROP INDEX ux_ingredient_name; PRAGMA user_version = 2;");
+            foreach (var name in new[] { "Salt", "salt", "Salt (2)", "Pepper", "SALT" })
+                Execute(db, $"INSERT INTO ingredient VALUES ('{Guid.NewGuid()}', '{name}', '{GramId}', '{ProduceId}')");
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(
+            ["Salt", "salt (3)", "Salt (2)", "Pepper", "SALT (4)"],
+            Names(migrated, "SELECT name FROM ingredient ORDER BY rowid"));
+        Assert.Throws<SqliteException>(() =>
+            Execute(migrated, $"INSERT INTO ingredient VALUES ('{Guid.NewGuid()}', 'PEPPER', '{GramId}', '{ProduceId}')"));
     }
 
     [Fact]
@@ -176,6 +197,17 @@ public sealed class DatabaseTests : IDisposable
         using var command = db.Connection.CreateCommand();
         command.CommandText = sql;
         command.ExecuteNonQuery();
+    }
+
+    private static List<string> Names(Database db, string sql)
+    {
+        using var command = db.Connection.CreateCommand();
+        command.CommandText = sql;
+        using var reader = command.ExecuteReader();
+        var names = new List<string>();
+        while (reader.Read())
+            names.Add(reader.GetString(0));
+        return names;
     }
 
     private static T Scalar<T>(Database db, string sql)

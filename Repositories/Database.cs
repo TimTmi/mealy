@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     public SqliteConnection Connection { get; }
 
@@ -58,6 +58,12 @@ public sealed class Database : IDisposable
         if (version < 2)
         {
             Execute(SchemaV2);
+        }
+
+        if (version < 3)
+        {
+            RenameDuplicateIngredientsV3();
+            Execute(SchemaV3);
         }
 
         if (version < SchemaVersion)
@@ -193,6 +199,38 @@ public sealed class Database : IDisposable
     private const string SchemaV2 = """
         ALTER TABLE meal_dish ADD COLUMN is_leftover INTEGER NOT NULL DEFAULT 0 CHECK (is_leftover IN (0, 1));
         """;
+
+    // Ingredient names become unique, ignoring case, like lookup names.
+    private const string SchemaV3 = """
+        CREATE UNIQUE INDEX ux_ingredient_name ON ingredient (name COLLATE NOCASE);
+        """;
+
+    // Frozen v3 step, run before SchemaV3: names that clash ignoring case keep the first-added row's name;
+    // later ones get the first free "name (n)", so no row is lost. The free check folds case at least as
+    // widely as NOCASE (ASCII only), so a new name never clashes under the index.
+    private void RenameDuplicateIngredientsV3()
+    {
+        var taken = new HashSet<string>(
+            Query("SELECT name FROM ingredient", r => r.GetString(0)), StringComparer.OrdinalIgnoreCase);
+        var duplicates = Query(
+            """
+            SELECT id, name FROM (
+                SELECT id, name, row_number() OVER (PARTITION BY name COLLATE NOCASE ORDER BY rowid) AS n
+                FROM ingredient)
+            WHERE n > 1 ORDER BY name COLLATE NOCASE, n
+            """,
+            r => (Id: r.GetString(0), Name: r.GetString(1)));
+
+        foreach (var (id, name) in duplicates)
+        {
+            var suffix = 2;
+            while (taken.Contains($"{name} ({suffix})"))
+                suffix++;
+            var renamed = $"{name} ({suffix})";
+            taken.Add(renamed);
+            Execute("UPDATE ingredient SET name = $name WHERE id = $id", ("$name", renamed), ("$id", id));
+        }
+    }
 
     // Fixed ids (lowercase Guid "D" format, matching Guid.ToString()) so defaults are stable across installs.
     private const string SeedV1 = """

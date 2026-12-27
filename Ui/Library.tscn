@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://Ui/ListsTab.tscn" id="1_lists"]
+[ext_resource type="PackedScene" path="res://Ui/IngredientsTab.tscn" id="2_ingredients"]
 
 [node name="Library" type="TabContainer"]
 anchors_preset = 15
@@ -19,13 +20,9 @@ vertical_alignment = 1
 autowrap_mode = 3
 metadata/_tab_index = 0
 
-[node name="Ingredients" type="Label" parent="."]
+[node name="Ingredients" parent="." instance=ExtResource("2_ingredients")]
 visible = false
 layout_mode = 2
-text = "Ingredients (next)"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
 metadata/_tab_index = 1
 
 [node name="Lists" parent="." instance=ExtResource("1_lists")]
