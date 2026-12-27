@@ -57,7 +57,7 @@ public partial class LookupRow : HBoxContainer
     {
         SetMode(editing: false, confirming: true, $"Delete “{name}”?");
         _confirm.TooltipText = "Delete";
-        _cancel.GrabFocus();
+        FocusAfterLayout(_cancel);
     }
 
     public void ShowEditor(string text, string placeholder)
@@ -67,8 +67,20 @@ public partial class LookupRow : HBoxContainer
         _editor.PlaceholderText = placeholder;
         _editor.Text = text;
         _editor.CaretColumn = text.Length;
-        _editor.GrabFocus();
-        _editor.Edit();
+        FocusAfterLayout(_editor);
+    }
+
+    // Rows are rebuilt on every change, and the list's ScrollContainer follows focus. A row
+    // added this frame still sits at y = 0 until containers sort, so focusing it now would
+    // scroll the list to the top. Wait one frame so it scrolls to the row's real position.
+    private async void FocusAfterLayout(Control control)
+    {
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInstanceValid(this) || !IsInsideTree() || !control.Visible)
+            return;
+        control.GrabFocus();
+        if (control == _editor)
+            _editor.Edit();
     }
 
     private void SetMode(bool editing, bool confirming, string label)
