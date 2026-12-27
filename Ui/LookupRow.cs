@@ -20,6 +20,8 @@ public partial class LookupRow : HBoxContainer
     public event Action? Cancelled;
 
     private bool _editing;
+    private bool _confirming;
+    private Control? _returnFocus;
 
     public override void _Ready()
     {
@@ -57,7 +59,6 @@ public partial class LookupRow : HBoxContainer
     {
         SetMode(editing: false, confirming: true, $"Delete “{name}”?");
         _confirm.TooltipText = "Delete";
-        FocusAfterLayout(_cancel);
     }
 
     public void ShowEditor(string text, string placeholder)
@@ -67,25 +68,40 @@ public partial class LookupRow : HBoxContainer
         _editor.PlaceholderText = placeholder;
         _editor.Text = text;
         _editor.CaretColumn = text.Length;
-        FocusAfterLayout(_editor);
     }
 
-    // Rows are rebuilt on every change, and the list's ScrollContainer follows focus. A row
-    // added this frame still sits at y = 0 until containers sort, so focusing it now would
-    // scroll the list to the top. Wait one frame so it scrolls to the row's real position.
-    private async void FocusAfterLayout(Control control)
+    /// <summary>Focuses the editor, the cancel button, or the button that started the last action.</summary>
+    public void TakeFocus()
+    {
+        if (_editing)
+        {
+            _editor.GrabFocus();
+            _editor.Edit();
+        }
+        else if (_confirming)
+            _cancel.GrabFocus();
+        else
+            (_returnFocus ?? _edit).GrabFocus();
+    }
+
+    // For a row added this frame: it sits at y = 0 until containers sort, and the list's
+    // ScrollContainer follows focus, so focusing it now would scroll the list to the top.
+    public async void TakeFocusAfterLayout()
     {
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (!IsInstanceValid(this) || !IsInsideTree() || !control.Visible)
-            return;
-        control.GrabFocus();
-        if (control == _editor)
-            _editor.Edit();
+        if (IsInstanceValid(this) && IsInsideTree() && Visible)
+            TakeFocus();
     }
 
     private void SetMode(bool editing, bool confirming, string label)
     {
+        if (_editing && !editing)
+            _returnFocus = _edit;
+        else if (_confirming && !confirming)
+            _returnFocus = _delete;
+
         _editing = editing;
+        _confirming = confirming;
         _name.Text = label;
         _name.Visible = !editing;
         _editor.Visible = editing;

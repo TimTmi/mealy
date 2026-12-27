@@ -19,6 +19,7 @@ public partial class LookupList : PanelContainer
 
     private sealed record Item(Guid Id, string Name);
 
+    private Button _add = null!;
     private Label _error = null!;
     private VBoxContainer _rows = null!;
     private Label _empty = null!;
@@ -32,15 +33,19 @@ public partial class LookupList : PanelContainer
     private Mode _mode;
     private Guid _target;
     private string _draft = "";
-    private string _errorText = "";
     private bool _renderQueued;
+    private Guid? _focusAfterRender;
+
+    private readonly Dictionary<Guid, LookupRow> _rowById = [];
+    private LookupRow? _addRow;
 
     public override void _Ready()
     {
         var title = GetNode<Button>("Layout/Header/Title");
         title.Text = Title;
         title.Icon = Icon;
-        GetNode<Button>("Layout/Header/Add").Pressed += StartAdding;
+        _add = GetNode<Button>("Layout/Header/Add");
+        _add.Pressed += StartAdding;
         _error = GetNode<Label>("Layout/Error");
         _rows = GetNode<VBoxContainer>("Layout/Scroll/Rows");
         _empty = GetNode<Label>("Layout/Empty");
@@ -66,15 +71,56 @@ public partial class LookupList : PanelContainer
         }
     }
 
-    private void StartAdding() => SetMode(Mode.Adding, Guid.Empty, _filter.Trim());
+    private void StartAdding() => ChangeMode(Mode.Adding, Guid.Empty, _filter.Trim());
 
-    private void SetMode(Mode mode, Guid target = default, string draft = "", string error = "")
+    // Starting or ending an action only switches the rows involved, which are already laid
+    // out, so focus can move to them at once. Rows are rebuilt only when the content changes.
+    private void ChangeMode(Mode mode, Guid target = default, string draft = "")
     {
+        var previous = ActiveRow();
+        var previousTarget = _target;
+        var wasAdding = _mode == Mode.Adding;
         _mode = mode;
         _target = target;
         _draft = draft;
-        _errorText = error;
-        QueueRender();
+        SetError("");
+        if (_renderQueued)
+            return; // the pending rebuild shows the new mode
+
+        if (wasAdding && _addRow != null)
+        {
+            // Hidden, not removed: this may run inside the row's own signal.
+            _addRow.Hide();
+            _addRow.QueueFree();
+            _addRow = null;
+            if (mode == Mode.View)
+                _add.GrabFocus();
+        }
+        else if (previous != null)
+        {
+            ShowRow(previous, previousTarget);
+            if (mode == Mode.View)
+                previous.TakeFocus();
+        }
+
+        if (mode == Mode.Adding)
+        {
+            _addRow = AddRow();
+            _rows.MoveChild(_addRow, 0);
+            _addRow.ShowEditor(_draft, "New name");
+            _addRow.TakeFocusAfterLayout();
+        }
+        else if (ActiveRow() is { } row)
+        {
+            ShowRow(row, target);
+            row.TakeFocus();
+        }
+
+        UpdateEmpty();
+
+        // A row kept on screen only because it was being edited leaves with the next rebuild.
+        if (previous != null && !wasAdding && !Matches(previousTarget))
+            QueueRender();
     }
 
     private void Submit(string text)
@@ -82,22 +128,30 @@ public partial class LookupList : PanelContainer
         var name = text.Trim();
         if (name.Length == 0)
         {
-            SetMode(_mode, _target, text, "Enter a name.");
+            ShowSubmitError("Enter a name.");
             return;
         }
 
+        var id = _mode == Mode.Adding ? Guid.NewGuid() : _target;
         try
         {
-            _save(_mode == Mode.Adding ? Guid.NewGuid() : _target, name);
+            _save(id, name);
         }
         catch (DuplicateEntityException)
         {
-            SetMode(_mode, _target, text, $"“{name}” already exists.");
+            ShowSubmitError($"“{name}” already exists.");
             return;
         }
 
-        _items = _load();
-        SetMode(Mode.View);
+        _mode = Mode.View;
+        _focusAfterRender = id;
+        Reload();
+    }
+
+    private void ShowSubmitError(string text)
+    {
+        SetError(text);
+        ActiveRow()?.TakeFocus();
     }
 
     private void ConfirmDelete()
@@ -109,13 +163,34 @@ public partial class LookupList : PanelContainer
         }
         catch (EntityInUseException)
         {
-            SetMode(Mode.View, error: $"Can't delete “{name}”: some {UsedBy} still use it.");
+            ChangeMode(Mode.View);
+            SetError($"Can't delete “{name}”: some {UsedBy} still use it.");
             return;
         }
 
-        _items = _load();
-        SetMode(Mode.View);
+        _mode = Mode.View;
+        Reload();
     }
+
+    private void Reload()
+    {
+        _items = _load();
+        SetError("");
+        QueueRender();
+    }
+
+    private void SetError(string text)
+    {
+        _error.Text = text;
+        _error.Visible = text.Length > 0;
+    }
+
+    private LookupRow? ActiveRow() => _mode switch
+    {
+        Mode.Adding => _addRow,
+        Mode.Editing or Mode.ConfirmingDelete => _rowById.GetValueOrDefault(_target),
+        _ => null,
+    };
 
     private void QueueRender()
     {
@@ -134,32 +209,52 @@ public partial class LookupList : PanelContainer
             _rows.RemoveChild(child);
             child.QueueFree();
         }
-
-        _error.Text = _errorText;
-        _error.Visible = _errorText.Length > 0;
+        _rowById.Clear();
+        _addRow = null;
 
         if (_mode == Mode.Adding)
-            AddRow().ShowEditor(_draft, "New name");
+        {
+            _addRow = AddRow();
+            _addRow.ShowEditor(_draft, "New name");
+        }
 
         var shown = _items.Where(i =>
-            i.Name.Contains(_filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
-            || (i.Id == _target && _mode is Mode.Editing or Mode.ConfirmingDelete));
+            Matches(i.Id) || (i.Id == _target && _mode is Mode.Editing or Mode.ConfirmingDelete));
         foreach (var item in shown)
         {
             var row = AddRow();
-            if (item.Id == _target && _mode == Mode.Editing)
-                row.ShowEditor(_draft, item.Name);
-            else if (item.Id == _target && _mode == Mode.ConfirmingDelete)
-                row.ShowDeleteConfirm(item.Name);
-            else
-                row.ShowItem(item.Name);
-
-            row.EditRequested += () => SetMode(Mode.Editing, item.Id, item.Name);
-            row.DeleteRequested += () => SetMode(Mode.ConfirmingDelete, item.Id);
+            _rowById[item.Id] = row;
+            ShowRow(row, item.Id);
+            row.EditRequested += () => ChangeMode(Mode.Editing, item.Id, item.Name);
+            row.DeleteRequested += () => ChangeMode(Mode.ConfirmingDelete, item.Id);
         }
 
+        UpdateEmpty();
+
+        if (_focusAfterRender is { } id && _rowById.TryGetValue(id, out var focused))
+            focused.TakeFocusAfterLayout();
+        _focusAfterRender = null;
+    }
+
+    private bool Matches(Guid id) =>
+        _items.FirstOrDefault(i => i.Id == id)?.Name
+            .Contains(_filter.Trim(), StringComparison.CurrentCultureIgnoreCase) ?? false;
+
+    private void ShowRow(LookupRow row, Guid id)
+    {
+        var name = _items.FirstOrDefault(i => i.Id == id)?.Name ?? "";
+        if (id == _target && _mode == Mode.Editing)
+            row.ShowEditor(_draft, name);
+        else if (id == _target && _mode == Mode.ConfirmingDelete)
+            row.ShowDeleteConfirm(name);
+        else
+            row.ShowItem(name);
+    }
+
+    private void UpdateEmpty()
+    {
         _empty.Text = _items.Count == 0 ? "Nothing here yet." : "No matches.";
-        _empty.Visible = _rows.GetChildCount() == 0;
+        _empty.Visible = _rowById.Count == 0 && _addRow == null;
     }
 
     private LookupRow AddRow()
@@ -169,7 +264,7 @@ public partial class LookupList : PanelContainer
         row.Submitted += Submit;
         row.DraftChanged += text => _draft = text;
         row.DeleteConfirmed += ConfirmDelete;
-        row.Cancelled += () => SetMode(Mode.View);
+        row.Cancelled += () => ChangeMode(Mode.View);
         return row;
     }
 }
