@@ -6,7 +6,8 @@ namespace mealy.Ui;
 /// <summary>
 /// A list item, drawn as a tile, that shows an item, edits it in place, or confirms its deletion. Expects
 /// buttons with unique names %Edit, %Delete, %Confirm and %Cancel; subclasses own the item and editor content.
-/// Edit and Delete stay hidden until the tile is clicked (or focused and activated); again hides them.
+/// Edit and Delete stay hidden until the tile is clicked (or focused and activated); again hides them,
+/// as does clicking outside the tile or moving focus out of it.
 /// </summary>
 public abstract partial class InlineRow : PanelContainer
 {
@@ -76,6 +77,39 @@ public abstract partial class InlineRow : PanelContainer
         _actionsShown = !_actionsShown;
         ShowButtons();
     }
+
+    public override void _EnterTree() => GetViewport().GuiFocusChanged += OnFocusChanged;
+
+    public override void _ExitTree() => GetViewport().GuiFocusChanged -= OnFocusChanged;
+
+    // A click on nothing focusable doesn't move focus, so the tile lets go itself.
+    public override void _Input(InputEvent e)
+    {
+        if (e is not InputEventMouseButton { Pressed: true } || _editing || _confirming)
+            return;
+        if (GetGlobalRect().HasPoint(GetGlobalMousePosition()))
+            return;
+
+        HideActions();
+        if (OwnsFocus())
+            GetViewport().GuiReleaseFocus();
+    }
+
+    private void OnFocusChanged(Control owner)
+    {
+        if (owner != this && !IsAncestorOf(owner) && !_editing && !_confirming)
+            HideActions();
+    }
+
+    private void HideActions()
+    {
+        if (!_actionsShown)
+            return;
+        _actionsShown = false;
+        ShowButtons();
+    }
+
+    private bool OwnsFocus() => GetViewport().GuiGetFocusOwner() is { } owner && (owner == this || IsAncestorOf(owner));
 
     // A PanelContainer draws no focus style of its own.
     public override void _Draw()
