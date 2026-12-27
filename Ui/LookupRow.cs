@@ -3,6 +3,7 @@ using Godot;
 
 namespace mealy.Ui;
 
+/// <summary>Lookup tile: one name, renamed in place.</summary>
 public partial class LookupRow : InlineRow
 {
     private Label _name = null!;
@@ -15,8 +16,8 @@ public partial class LookupRow : InlineRow
 
     public override void _Ready()
     {
-        _name = GetNode<Label>("Name");
-        _editor = GetNode<LineEdit>("Editor");
+        _name = GetNode<Label>("%Name");
+        _editor = GetNode<LineEdit>("%Editor");
         base._Ready();
         _editor.TextChanged += text => DraftChanged?.Invoke(text);
     }

@@ -4,10 +4,11 @@ using Godot;
 namespace mealy.Ui;
 
 /// <summary>
-/// A list row that shows an item, edits it in place, or confirms its deletion. Expects child buttons
-/// Edit, Delete, Confirm and Cancel; subclasses own the item and editor content.
+/// A list item, drawn as a tile, that shows an item, edits it in place, or confirms its deletion. Expects
+/// buttons with unique names %Edit, %Delete, %Confirm and %Cancel; subclasses own the item and editor content.
+/// Edit and Delete stay hidden until the tile is clicked (or focused and activated); again hides them.
 /// </summary>
-public abstract partial class InlineRow : HBoxContainer
+public abstract partial class InlineRow : PanelContainer
 {
     private Button _edit = null!;
     private Button _delete = null!;
@@ -21,6 +22,7 @@ public abstract partial class InlineRow : HBoxContainer
 
     private bool _editing;
     private bool _confirming;
+    private bool _actionsShown;
     private Control? _returnFocus;
 
     /// <summary>The editor's name field: focused on edit, Enter saves, Escape cancels.</summary>
@@ -30,10 +32,14 @@ public abstract partial class InlineRow : HBoxContainer
 
     public override void _Ready()
     {
-        _edit = GetNode<Button>("Edit");
-        _delete = GetNode<Button>("Delete");
-        _confirm = GetNode<Button>("Confirm");
-        _cancel = GetNode<Button>("Cancel");
+        FocusMode = FocusModeEnum.All;
+        FocusEntered += QueueRedraw;
+        FocusExited += QueueRedraw;
+
+        _edit = GetNode<Button>("%Edit");
+        _delete = GetNode<Button>("%Delete");
+        _confirm = GetNode<Button>("%Confirm");
+        _cancel = GetNode<Button>("%Cancel");
 
         _edit.Pressed += () => EditRequested?.Invoke();
         _delete.Pressed += () => DeleteRequested?.Invoke();
@@ -53,6 +59,29 @@ public abstract partial class InlineRow : HBoxContainer
             NameField.AcceptEvent();
             Cancelled?.Invoke();
         };
+        ShowButtons();
+    }
+
+    public override void _GuiInput(InputEvent e)
+    {
+        if (_editing || _confirming)
+            return;
+
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
+            GrabFocus();
+        else if (!e.IsActionPressed("ui_accept"))
+            return;
+
+        AcceptEvent();
+        _actionsShown = !_actionsShown;
+        ShowButtons();
+    }
+
+    // A PanelContainer draws no focus style of its own.
+    public override void _Draw()
+    {
+        if (HasFocus())
+            DrawStyleBox(GetThemeStylebox("focus"), new Rect2(Vector2.Zero, Size));
     }
 
     /// <summary>Focuses the editor, the cancel button, or the button that started the last action.</summary>
@@ -65,8 +94,10 @@ public abstract partial class InlineRow : HBoxContainer
         }
         else if (_confirming)
             _cancel.GrabFocus();
-        else
+        else if (_actionsShown)
             (_returnFocus ?? _edit).GrabFocus();
+        else
+            GrabFocus();
     }
 
     // For a row added this frame: it sits at y = 0 until containers sort, and the list's
@@ -88,8 +119,15 @@ public abstract partial class InlineRow : HBoxContainer
 
         _editing = editing;
         _confirming = confirming;
-        _edit.Visible = _delete.Visible = !editing && !confirming;
-        _confirm.Visible = _cancel.Visible = editing || confirming;
         _confirm.TooltipText = editing ? "Save" : "Delete";
+        ShowButtons();
+    }
+
+    private void ShowButtons()
+    {
+        var viewing = !_editing && !_confirming;
+        _edit.Visible = _delete.Visible = viewing && _actionsShown;
+        _confirm.Visible = _cancel.Visible = !viewing;
+        MouseDefaultCursorShape = viewing ? CursorShape.PointingHand : CursorShape.Arrow;
     }
 }

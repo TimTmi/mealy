@@ -41,7 +41,7 @@ public partial class IngredientList : PanelContainer
         _error = GetNode<Label>("Layout/Error");
         _empty = GetNode<Label>("Layout/Empty");
         _rows = new InlineRows<IngredientRow>(
-            GetNode<VBoxContainer>("Layout/Scroll/Rows"), _add, RowScene,
+            GetNode<Container>("Layout/Scroll/Rows"), _add, RowScene,
             ids: () => Ordered().Select(i => i.Id),
             matches: Matches,
             wire: Wire,

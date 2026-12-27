@@ -6,16 +6,13 @@ using mealy.Ingredients;
 
 namespace mealy.Ui;
 
-/// <summary>Ingredient row: name with unit · category; edits name, unit and category in place.</summary>
+/// <summary>Ingredient tile: name with unit · category; edits name, unit and category in place.</summary>
 public partial class IngredientRow : InlineRow
 {
-    // Below this row width the editor stacks the pickers under the name field (D9).
-    private const float NarrowWidth = 560;
-
     private Control _view = null!;
     private Label _name = null!;
     private Label _detail = null!;
-    private BoxContainer _fields = null!;
+    private Control _fields = null!;
     private LineEdit _nameEdit = null!;
     private OptionButton _unit = null!;
     private OptionButton _category = null!;
@@ -30,20 +27,18 @@ public partial class IngredientRow : InlineRow
 
     public override void _Ready()
     {
-        _view = GetNode<Control>("View");
-        _name = GetNode<Label>("View/Name");
-        _detail = GetNode<Label>("View/Detail");
-        _fields = GetNode<BoxContainer>("Fields");
-        _nameEdit = GetNode<LineEdit>("Fields/Name");
-        _unit = GetNode<OptionButton>("Fields/Pickers/Unit");
-        _category = GetNode<OptionButton>("Fields/Pickers/Category");
+        _view = GetNode<Control>("%View");
+        _name = GetNode<Label>("%Name");
+        _detail = GetNode<Label>("%Detail");
+        _fields = GetNode<Control>("%Fields");
+        _nameEdit = GetNode<LineEdit>("%NameEdit");
+        _unit = GetNode<OptionButton>("%Unit");
+        _category = GetNode<OptionButton>("%Category");
         base._Ready();
 
         _nameEdit.TextChanged += _ => DraftChanged?.Invoke(Draft());
         _unit.ItemSelected += _ => DraftChanged?.Invoke(Draft());
         _category.ItemSelected += _ => DraftChanged?.Invoke(Draft());
-
-        Resized += () => _fields.Vertical = Size.X < NarrowWidth;
     }
 
     protected override void Submit() => Submitted?.Invoke(Draft());

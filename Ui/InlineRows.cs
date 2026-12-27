@@ -13,7 +13,7 @@ namespace mealy.Ui;
 /// never inside the sender's callback. Starting or ending an action switches only the rows involved.
 /// </summary>
 public sealed class InlineRows<TRow>(
-    VBoxContainer container,
+    Container container,
     Button add,
     PackedScene rowScene,
     Func<IEnumerable<Guid>> ids,

@@ -18,6 +18,23 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="Tile"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.227, 0.216, 0.192, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+anti_aliasing_size = 0.5
+
 [sub_resource type="StyleBoxEmpty" id="CardTitle"]
 
 [sub_resource type="StyleBoxEmpty" id="IconButtonNormal"]
@@ -251,6 +268,12 @@ AppBackground/base_type = &"PanelContainer"
 AppBackground/styles/panel = SubResource("AppBackground")
 Card/base_type = &"PanelContainer"
 Card/styles/panel = SubResource("Card")
+Tile/base_type = &"PanelContainer"
+Tile/styles/focus = SubResource("Focus")
+Tile/styles/panel = SubResource("Tile")
+TileGrid/base_type = &"GridContainer"
+TileGrid/constants/h_separation = 8
+TileGrid/constants/v_separation = 8
 Chip/base_type = &"Button"
 Chip/colors/font_color = Color(0.639, 0.62, 0.58, 1)
 Chip/colors/font_focus_color = Color(0.639, 0.62, 0.58, 1)

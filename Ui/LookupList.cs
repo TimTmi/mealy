@@ -39,7 +39,7 @@ public partial class LookupList : PanelContainer
         _error = GetNode<Label>("Layout/Error");
         _empty = GetNode<Label>("Layout/Empty");
         _rows = new InlineRows<LookupRow>(
-            GetNode<VBoxContainer>("Layout/Scroll/Rows"), add, RowScene,
+            GetNode<Container>("Layout/Scroll/Rows"), add, RowScene,
             ids: () => _items.Select(i => i.Id),
             matches: Matches,
             wire: Wire,
