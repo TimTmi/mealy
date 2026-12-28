@@ -28,6 +28,7 @@ autowrap_mode = 3
 
 [node name="Detail" type="Label" parent="Layout/View"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 autowrap_mode = 3

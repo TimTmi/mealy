@@ -6,8 +6,9 @@ namespace mealy.Ui;
 /// <summary>
 /// A list item, drawn as a tile, that shows an item, edits it in place, or confirms its deletion. Expects
 /// buttons with unique names %Edit, %Delete, %Confirm and %Cancel; subclasses own the item and editor content.
-/// Edit and Delete stay hidden until the tile is clicked (or focused and activated); again hides them,
-/// as does clicking outside the tile or moving focus out of it.
+/// The tile starts collapsed: Edit and Delete (and whatever a subclass shows in <see cref="ShowExpanded"/>)
+/// stay hidden until the tile is clicked (or focused and activated); again collapses it, as does clicking
+/// outside the tile or moving focus out of it.
 /// </summary>
 public abstract partial class InlineRow : PanelContainer
 {
@@ -23,7 +24,7 @@ public abstract partial class InlineRow : PanelContainer
 
     private bool _editing;
     private bool _confirming;
-    private bool _actionsShown;
+    private bool _expanded;
     private Control? _returnFocus;
 
     /// <summary>The editor's name field: focused on edit, Enter saves, Escape cancels.</summary>
@@ -74,7 +75,7 @@ public abstract partial class InlineRow : PanelContainer
             return;
 
         AcceptEvent();
-        _actionsShown = !_actionsShown;
+        _expanded = !_expanded;
         ShowButtons();
     }
 
@@ -90,7 +91,7 @@ public abstract partial class InlineRow : PanelContainer
         if (GetGlobalRect().HasPoint(GetGlobalMousePosition()))
             return;
 
-        HideActions();
+        Collapse();
         if (OwnsFocus())
             GetViewport().GuiReleaseFocus();
     }
@@ -98,14 +99,14 @@ public abstract partial class InlineRow : PanelContainer
     private void OnFocusChanged(Control owner)
     {
         if (owner != this && !IsAncestorOf(owner) && !_editing && !_confirming)
-            HideActions();
+            Collapse();
     }
 
-    private void HideActions()
+    private void Collapse()
     {
-        if (!_actionsShown)
+        if (!_expanded)
             return;
-        _actionsShown = false;
+        _expanded = false;
         ShowButtons();
     }
 
@@ -128,7 +129,7 @@ public abstract partial class InlineRow : PanelContainer
         }
         else if (_confirming)
             _cancel.GrabFocus();
-        else if (_actionsShown)
+        else if (_expanded)
             (_returnFocus ?? _edit).GrabFocus();
         else
             GrabFocus();
@@ -157,10 +158,14 @@ public abstract partial class InlineRow : PanelContainer
         ShowButtons();
     }
 
+    /// <summary>Called whenever the buttons switch: true while viewing the item and expanded.</summary>
+    protected virtual void ShowExpanded(bool expanded) { }
+
     private void ShowButtons()
     {
         var viewing = !_editing && !_confirming;
-        _edit.Visible = _delete.Visible = viewing && _actionsShown;
+        _edit.Visible = _delete.Visible = viewing && _expanded;
+        ShowExpanded(viewing && _expanded);
         _confirm.Visible = _cancel.Visible = !viewing;
         MouseDefaultCursorShape = viewing ? CursorShape.PointingHand : CursorShape.Arrow;
     }

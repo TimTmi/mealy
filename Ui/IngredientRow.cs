@@ -6,7 +6,7 @@ using mealy.Ingredients;
 
 namespace mealy.Ui;
 
-/// <summary>Ingredient tile: name with unit · category; edits name, unit and category in place.</summary>
+/// <summary>Ingredient tile: name, plus unit · category while expanded; edits name, unit and category in place.</summary>
 public partial class IngredientRow : InlineRow
 {
     private Control _view = null!;
@@ -43,17 +43,17 @@ public partial class IngredientRow : InlineRow
 
     protected override void Submit() => Submitted?.Invoke(Draft());
 
+    protected override void ShowExpanded(bool expanded) => _detail.Visible = expanded;
+
     public void ShowItem(Ingredient ingredient)
     {
         SetContent(editing: false, confirming: false, ingredient.Name);
         _detail.Text = $"{ingredient.Unit.Name} · {ingredient.Category.Name}";
-        _detail.Show();
     }
 
     public void ShowDeleteConfirm(string name)
     {
         SetContent(editing: false, confirming: true, $"Delete “{name}”?");
-        _detail.Hide();
     }
 
     public void ShowEditor(
