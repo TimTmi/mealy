@@ -10,6 +10,16 @@ public sealed class DatabaseTests : IDisposable
     private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
     private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
 
+    // Back to before v5: no colour or icon on categories and meal types. Older migration tests start with it.
+    private const string UndoV5 = """
+        ALTER TABLE ingredient_category DROP COLUMN color;
+        ALTER TABLE ingredient_category DROP COLUMN icon;
+        ALTER TABLE dish_category DROP COLUMN color;
+        ALTER TABLE dish_category DROP COLUMN icon;
+        ALTER TABLE meal_type DROP COLUMN color;
+        ALTER TABLE meal_type DROP COLUMN icon;
+        """;
+
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"mealy-test-{Guid.NewGuid()}.db");
 
     public void Dispose()
@@ -19,7 +29,7 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
-    public void NewDatabase_IsAtCurrentVersion_WithSeededLookups()
+    public void NewDatabase_IsAtCurrentVersion_WithSeededLookupsAndIngredients()
     {
         using var db = new Database(":memory:");
 
@@ -29,6 +39,7 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(6, Scalar<long>(db, "SELECT count(*) FROM dish_category"));
         Assert.Equal(4, Scalar<long>(db, "SELECT count(*) FROM meal_type"));
         Assert.Equal("g", Scalar<string>(db, $"SELECT name FROM unit WHERE id = '{GramId}'"));
+        Assert.Equal(25, Scalar<long>(db, "SELECT count(*) FROM ingredient"));
     }
 
     [Fact]
@@ -36,7 +47,7 @@ public sealed class DatabaseTests : IDisposable
     {
         using (var db = new Database(_path))
         {
-            Execute(db, $"DELETE FROM unit WHERE id = '{GramId}'");
+            Execute(db, "DELETE FROM unit WHERE name = 'kg'"); // a unit no seeded ingredient uses
         }
 
         using var reopened = new Database(_path);
@@ -52,6 +63,105 @@ public sealed class DatabaseTests : IDisposable
         }
 
         Assert.Throws<InvalidOperationException>(() => new Database(_path));
+    }
+
+    [Fact]
+    public void OpeningV1Database_AddsLeftoverFlag_KeepingRows()
+    {
+        var mealId = Guid.NewGuid();
+        var dishId = Guid.NewGuid();
+        using (var db = new Database(_path))
+        {
+            // Back to the v1 shape: meal_dish without is_leftover, ingredient names not unique.
+            Execute(db, UndoV5);
+            Execute(db, $"""
+                DROP INDEX ux_ingredient_name;
+                ALTER TABLE meal_dish DROP COLUMN is_leftover;
+                PRAGMA user_version = 1;
+                INSERT INTO dish VALUES ('{dishId}', 'Salad', '{MainId}');
+                INSERT INTO plan VALUES ('{Guid.NewGuid()}', '2026-11-18');
+                INSERT INTO meal SELECT '{mealId}', id, 0, '641bdf6d-06cf-49a9-8f21-a39b03fe860b' FROM plan;
+                INSERT INTO meal_dish VALUES ('{mealId}', 0, '{dishId}');
+                """);
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(0, Scalar<long>(migrated, $"SELECT is_leftover FROM meal_dish WHERE meal_id = '{mealId}'"));
+        Assert.Throws<SqliteException>(() => Execute(migrated, "UPDATE meal_dish SET is_leftover = 2"));
+    }
+
+    [Fact]
+    public void OpeningV2Database_MakesIngredientNamesUnique_RenamingDuplicates()
+    {
+        using (var db = new Database(_path))
+        {
+            // Back to the v2 shape: no seeded ingredients, names not unique, with clashes ignoring case.
+            Execute(db, UndoV5);
+            Execute(db, "DELETE FROM ingredient; DROP INDEX ux_ingredient_name; PRAGMA user_version = 2;");
+            foreach (var name in new[] { "Salt", "salt", "Salt (2)", "Pepper", "SALT" })
+                Execute(db, $"INSERT INTO ingredient VALUES ('{Guid.NewGuid()}', '{name}', '{GramId}', '{ProduceId}')");
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(
+            ["Salt", "salt (3)", "Salt (2)", "Pepper", "SALT (4)"],
+            Names(migrated, "SELECT name FROM ingredient ORDER BY rowid LIMIT 5")); // the v4 seed follows
+        Assert.Throws<SqliteException>(() =>
+            Execute(migrated, $"INSERT INTO ingredient VALUES ('{Guid.NewGuid()}', 'PEPPER', '{GramId}', '{ProduceId}')"));
+    }
+
+    [Fact]
+    public void OpeningV3Database_SeedsIngredients_SkippingTakenNamesAndMissingLookups()
+    {
+        var saltId = Guid.NewGuid();
+        using (var db = new Database(_path))
+        {
+            // Back to v3: no seeded ingredients, the user deleted tbsp and added their own "salt".
+            Execute(db, UndoV5);
+            Execute(db, $"""
+                DELETE FROM ingredient;
+                DELETE FROM unit WHERE name = 'tbsp';
+                INSERT INTO ingredient VALUES ('{saltId}', 'salt', '{GramId}', '{ProduceId}');
+                PRAGMA user_version = 3;
+                """);
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(24, Scalar<long>(migrated, "SELECT count(*) FROM ingredient")); // 25 - Salt - Soy sauce + salt
+        Assert.Equal(saltId.ToString(), Scalar<string>(migrated, "SELECT id FROM ingredient WHERE name = 'Salt' COLLATE NOCASE"));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM ingredient WHERE name = 'Soy sauce'"));
+    }
+
+    [Fact]
+    public void OpeningV4Database_StylesSeededLookupsById_LeavingOthersPlain()
+    {
+        var ownId = Guid.NewGuid();
+        using (var db = new Database(_path))
+        {
+            // Back to v4; the user renamed Produce, deleted Frozen and added a category of their own.
+            Execute(db, UndoV5);
+            Execute(db, $"""
+                UPDATE ingredient_category SET name = 'Veg' WHERE id = '{ProduceId}';
+                DELETE FROM ingredient WHERE category_id IN (SELECT id FROM ingredient_category WHERE name = 'Frozen');
+                DELETE FROM ingredient_category WHERE name = 'Frozen';
+                INSERT INTO ingredient_category VALUES ('{ownId}', 'Baby food');
+                PRAGMA user_version = 4;
+                """);
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(
+            ["green", "Carrot"],
+            Names(migrated, $"SELECT color FROM ingredient_category WHERE id = '{ProduceId}' UNION ALL SELECT icon FROM ingredient_category WHERE id = '{ProduceId}'"));
+        Assert.Equal(1, Scalar<long>(migrated, $"SELECT color IS NULL AND icon IS NULL FROM ingredient_category WHERE id = '{ownId}'"));
+        Assert.Equal(7, Scalar<long>(migrated, "SELECT count(*) FROM ingredient_category"));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM dish_category WHERE color IS NULL OR icon IS NULL"));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM meal_type WHERE color IS NULL OR icon IS NULL"));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM temp.sqlite_master WHERE name = 'style_v5'"));
     }
 
     [Fact]
@@ -89,7 +199,7 @@ public sealed class DatabaseTests : IDisposable
             INSERT INTO dish_ingredient VALUES ('{dishId}', 0, '{ingredientId}', '150.5');
             INSERT INTO plan VALUES ('{planId}', '2026-11-18');
             INSERT INTO meal VALUES ('{mealId}', '{planId}', 0, '641bdf6d-06cf-49a9-8f21-a39b03fe860b');
-            INSERT INTO meal_dish VALUES ('{mealId}', 0, '{dishId}');
+            INSERT INTO meal_dish (meal_id, position, dish_id) VALUES ('{mealId}', 0, '{dishId}');
             """);
 
         Assert.Throws<SqliteException>(() => Execute(db, $"DELETE FROM dish WHERE id = '{dishId}'"));
@@ -145,13 +255,24 @@ public sealed class DatabaseTests : IDisposable
     }
 
     private static void InsertIngredient(Database db, Guid id, string unitId) =>
-        Execute(db, $"INSERT INTO ingredient VALUES ('{id}', 'Tomato', '{unitId}', '{ProduceId}')");
+        Execute(db, $"INSERT INTO ingredient VALUES ('{id}', 'Basil', '{unitId}', '{ProduceId}')");
 
     private static void Execute(Database db, string sql)
     {
         using var command = db.Connection.CreateCommand();
         command.CommandText = sql;
         command.ExecuteNonQuery();
+    }
+
+    private static List<string> Names(Database db, string sql)
+    {
+        using var command = db.Connection.CreateCommand();
+        command.CommandText = sql;
+        using var reader = command.ExecuteReader();
+        var names = new List<string>();
+        while (reader.Read())
+            names.Add(reader.GetString(0));
+        return names;
     }
 
     private static T Scalar<T>(Database db, string sql)

@@ -5,30 +5,39 @@ using Microsoft.Data.Sqlite;
 
 namespace mealy.Repositories;
 
-/// <summary>Repository for an id + unique name lookup table (units, categories, meal types).</summary>
+/// <summary>
+/// Repository for an id + unique name lookup table (units, categories, meal types). Subclasses name the columns
+/// after id (name first) and map them both ways, so a table may carry more than a name.
+/// </summary>
 public abstract class LookupRepository<T>(Database db) : IRepository<T>
     where T : IEntity
 {
     protected abstract string Table { get; }
-    protected abstract T Create(Guid id, string name);
-    protected abstract string NameOf(T entity);
 
-    public IReadOnlyList<T> GetAll() =>
-        db.Query($"SELECT id, name FROM {Table} ORDER BY name", Map);
+    /// <summary>The columns after id: <see cref="Read"/> finds them from index 1 on, <see cref="Values"/> gives them in order.</summary>
+    protected virtual IReadOnlyList<string> Columns => ["name"];
 
-    public T? GetById(Guid id) =>
-        db.Query($"SELECT id, name FROM {Table} WHERE id = $id", Map, ("$id", id)).SingleOrDefault();
+    protected abstract T Read(SqliteDataReader row);
+    protected abstract IReadOnlyList<object?> Values(T entity);
+
+    private string Select => $"SELECT id, {string.Join(", ", Columns)} FROM {Table}";
+
+    public IReadOnlyList<T> GetAll() => db.Query($"{Select} ORDER BY name", Read);
+
+    public T? GetById(Guid id) => db.Query($"{Select} WHERE id = $id", Read, ("$id", id)).SingleOrDefault();
 
     public void Upsert(T entity)
     {
+        var values = Values(entity);
+        var parameters = Columns.Select((column, i) => ($"${column}", values[i]));
         try
         {
             db.Execute(
                 $"""
-                INSERT INTO {Table} (id, name) VALUES ($id, $name)
-                ON CONFLICT (id) DO UPDATE SET name = excluded.name
+                INSERT INTO {Table} (id, {string.Join(", ", Columns)}) VALUES ($id, {string.Join(", ", Columns.Select(c => $"${c}"))})
+                ON CONFLICT (id) DO UPDATE SET {string.Join(", ", Columns.Select(c => $"{c} = excluded.{c}"))}
                 """,
-                ("$id", entity.Id), ("$name", NameOf(entity)));
+                [("$id", entity.Id), .. parameters]);
         }
         catch (SqliteException e) when (SqliteErrors.IsUnique(e))
         {
@@ -47,6 +56,4 @@ public abstract class LookupRepository<T>(Database db) : IRepository<T>
             throw new EntityInUseException(typeof(T).Name, id, e);
         }
     }
-
-    private T Map(SqliteDataReader row) => Create(row.GetGuid(0), row.GetString(1));
 }

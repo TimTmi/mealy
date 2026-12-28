@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Ui/LookupList.cs" id="1_list"]
+[ext_resource type="Texture2D" uid="uid://dshjgirqkeoe2" path="res://Icons/Plus.svg" id="2_add"]
+[ext_resource type="Script" path="res://Ui/TileGrid.cs" id="9_grid"]
+
+[node name="LookupList" type="PanelContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+script = ExtResource("1_list")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"CardLayout"
+
+[node name="Header" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+
+[node name="Title" type="Button" parent="Layout/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"CardTitle"
+alignment = 0
+
+[node name="Add" type="Button" parent="Layout/Header"]
+layout_mode = 2
+tooltip_text = "Add"
+theme_type_variation = &"IconButton"
+icon = ExtResource("2_add")
+
+[node name="Error" type="Label" parent="Layout"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+autowrap_mode = 3
+
+[node name="Empty" type="Label" parent="Layout"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Scroll" type="ScrollContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="GridContainer" parent="Layout/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TileGrid"
+script = ExtResource("9_grid")
+MinTileWidth = 200.0

@@ -14,14 +14,23 @@ public sealed class IngredientRepository(
 
     public Ingredient? GetById(Guid id) => Load(id).SingleOrDefault();
 
-    public void Upsert(Ingredient entity) =>
-        db.Execute(
-            """
-            INSERT INTO ingredient (id, name, unit_id, category_id) VALUES ($id, $name, $unit, $category)
-            ON CONFLICT (id) DO UPDATE SET
-                name = excluded.name, unit_id = excluded.unit_id, category_id = excluded.category_id
-            """,
-            ("$id", entity.Id), ("$name", entity.Name), ("$unit", entity.Unit.Id), ("$category", entity.Category.Id));
+    public void Upsert(Ingredient entity)
+    {
+        try
+        {
+            db.Execute(
+                """
+                INSERT INTO ingredient (id, name, unit_id, category_id) VALUES ($id, $name, $unit, $category)
+                ON CONFLICT (id) DO UPDATE SET
+                    name = excluded.name, unit_id = excluded.unit_id, category_id = excluded.category_id
+                """,
+                ("$id", entity.Id), ("$name", entity.Name), ("$unit", entity.Unit.Id), ("$category", entity.Category.Id));
+        }
+        catch (SqliteException e) when (SqliteErrors.IsUnique(e))
+        {
+            throw new DuplicateEntityException(nameof(Ingredient), e);
+        }
+    }
 
     public void Delete(Guid id)
     {
