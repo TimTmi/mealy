@@ -40,19 +40,20 @@ public partial class IngredientsTab : VBoxContainer
         }
 
         var group = new ButtonGroup();
-        AddChip("All", null, group);
+        AddChip("All", null, null, group);
         foreach (var category in categories)
-            AddChip(category.Name, category.Id, group);
+            AddChip(category.Name, category.Id, LookupStyle.IconOf(category.Icon), group);
 
         _list.CategoryFilter = _category;
         _list.Reload();
     }
 
-    private void AddChip(string text, Guid? category, ButtonGroup group)
+    private void AddChip(string text, Guid? category, Texture2D? icon, ButtonGroup group)
     {
         var chip = new Button
         {
             Text = text,
+            Icon = icon,
             ToggleMode = true,
             ButtonGroup = group,
             ButtonPressed = category == _category,

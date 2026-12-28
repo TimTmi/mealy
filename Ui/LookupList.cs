@@ -15,19 +15,20 @@ public partial class LookupList : PanelContainer
 
     [Export] public string UsedBy { get; set; } = "";
 
-    private sealed record Item(Guid Id, string Name);
+    private sealed record Item(Guid Id, LookupDraft Values);
 
     private Label _error = null!;
     private Label _empty = null!;
     private InlineRows<LookupRow> _rows = null!;
 
     private Func<IReadOnlyList<Item>> _load = () => [];
-    private Action<Guid, string> _save = (_, _) => { };
+    private Action<Guid, LookupDraft> _save = (_, _) => { };
     private Action<Guid> _delete = _ => { };
 
     private IReadOnlyList<Item> _items = [];
     private string _filter = "";
-    private string _draft = "";
+    private LookupDraft _draft = new("");
+    private bool _styled;
 
     public override void _Ready()
     {
@@ -48,12 +49,25 @@ public partial class LookupList : PanelContainer
             rowsChanged: UpdateEmpty);
     }
 
+    /// <summary>A plain lookup: a name only.</summary>
     public void Bind<T>(IRepository<T> repository, Func<Guid, string, T> create, Func<T, string> nameOf)
+        where T : IEntity =>
+        Bind(repository, (id, draft) => create(id, draft.Name), e => new LookupDraft(nameOf(e)), styled: false);
+
+    /// <summary>A styled lookup (D14): a name, a colour and an icon.</summary>
+    public void Bind<T>(IRepository<T> repository, Func<Guid, string, string?, string?, T> create)
+        where T : IStyledLookup =>
+        Bind(
+            repository, (id, draft) => create(id, draft.Name, draft.Color, draft.Icon),
+            e => new LookupDraft(e.Name, e.Color, e.Icon), styled: true);
+
+    private void Bind<T>(IRepository<T> repository, Func<Guid, LookupDraft, T> create, Func<T, LookupDraft> read, bool styled)
         where T : IEntity
     {
-        _load = () => repository.GetAll().Select(e => new Item(e.Id, nameOf(e))).ToList();
-        _save = (id, name) => repository.Upsert(create(id, name));
+        _load = () => repository.GetAll().Select(e => new Item(e.Id, read(e))).ToList();
+        _save = (id, draft) => repository.Upsert(create(id, draft));
         _delete = repository.Delete;
+        _styled = styled;
         _items = _load();
         _rows.QueueRender();
     }
@@ -70,28 +84,28 @@ public partial class LookupList : PanelContainer
 
     private void StartAdding()
     {
-        _draft = _filter.Trim();
+        _draft = new LookupDraft(_filter.Trim());
         _rows.ChangeMode(InlineMode.Adding);
     }
 
     private void Wire(LookupRow row, Guid? id)
     {
         row.Submitted += Submit;
-        row.DraftChanged += text => _draft = text;
+        row.DraftChanged += draft => _draft = draft;
         row.DeleteConfirmed += ConfirmDelete;
         if (id is { } itemId)
         {
             row.EditRequested += () =>
             {
-                _draft = NameOf(itemId);
+                _draft = Find(itemId)!.Values;
                 _rows.ChangeMode(InlineMode.Editing, itemId);
             };
         }
     }
 
-    private void Submit(string text)
+    private void Submit(LookupDraft draft)
     {
-        var name = text.Trim();
+        var name = draft.Name.Trim();
         if (name.Length == 0)
         {
             ShowSubmitError("Enter a name.");
@@ -101,7 +115,7 @@ public partial class LookupList : PanelContainer
         var id = _rows.Mode == InlineMode.Adding ? Guid.NewGuid() : _rows.Target;
         try
         {
-            _save(id, name);
+            _save(id, draft with { Name = name });
         }
         catch (DuplicateEntityException)
         {
@@ -148,22 +162,23 @@ public partial class LookupList : PanelContainer
         _error.Visible = text.Length > 0;
     }
 
-    private string NameOf(Guid id) => _items.FirstOrDefault(i => i.Id == id)?.Name ?? "";
+    private Item? Find(Guid id) => _items.FirstOrDefault(i => i.Id == id);
+
+    private string NameOf(Guid id) => Find(id)?.Values.Name ?? "";
 
     private bool Matches(Guid id) =>
-        _items.FirstOrDefault(i => i.Id == id)?.Name
-            .Contains(_filter.Trim(), StringComparison.CurrentCultureIgnoreCase) ?? false;
+        Find(id)?.Values.Name.Contains(_filter.Trim(), StringComparison.CurrentCultureIgnoreCase) ?? false;
 
     private void ShowRow(LookupRow row, Guid? id)
     {
         if (id is not { } itemId)
-            row.ShowEditor(_draft, "New name");
+            row.ShowEditor(_draft, "New name", _styled);
         else if (itemId == _rows.Target && _rows.Mode == InlineMode.Editing)
-            row.ShowEditor(_draft, NameOf(itemId));
+            row.ShowEditor(_draft, NameOf(itemId), _styled);
         else if (itemId == _rows.Target && _rows.Mode == InlineMode.ConfirmingDelete)
-            row.ShowDeleteConfirm(NameOf(itemId));
+            row.ShowDeleteConfirm(Find(itemId)!.Values);
         else
-            row.ShowItem(NameOf(itemId));
+            row.ShowItem(Find(itemId)!.Values);
     }
 
     private void UpdateEmpty()

@@ -6,9 +6,13 @@ using mealy.Ingredients;
 
 namespace mealy.Ui;
 
-/// <summary>Ingredient tile: name, plus unit · category while expanded; edits name, unit and category in place.</summary>
+/// <summary>
+/// Ingredient tile: name, plus unit · category while expanded; edits name, unit and category in place. Drawn in
+/// its category's colour and icon (D14); while editing, in the picked category's.
+/// </summary>
 public partial class IngredientRow : InlineRow
 {
+    private TextureRect _icon = null!;
     private Control _view = null!;
     private Label _name = null!;
     private Label _detail = null!;
@@ -19,6 +23,7 @@ public partial class IngredientRow : InlineRow
 
     private List<Guid> _unitIds = [];
     private List<Guid> _categoryIds = [];
+    private IReadOnlyList<IngredientCategory> _categories = [];
 
     public event Action<IngredientDraft>? Submitted;
     public event Action<IngredientDraft>? DraftChanged;
@@ -27,6 +32,7 @@ public partial class IngredientRow : InlineRow
 
     public override void _Ready()
     {
+        _icon = GetNode<TextureRect>("%Icon");
         _view = GetNode<Control>("%View");
         _name = GetNode<Label>("%Name");
         _detail = GetNode<Label>("%Detail");
@@ -38,7 +44,11 @@ public partial class IngredientRow : InlineRow
 
         _nameEdit.TextChanged += _ => DraftChanged?.Invoke(Draft());
         _unit.ItemSelected += _ => DraftChanged?.Invoke(Draft());
-        _category.ItemSelected += _ => DraftChanged?.Invoke(Draft());
+        _category.ItemSelected += _ =>
+        {
+            ShowStyle(_categories.FirstOrDefault(c => c.Id == Picked(_category, _categoryIds)), icon: false);
+            DraftChanged?.Invoke(Draft());
+        };
     }
 
     protected override void Submit() => Submitted?.Invoke(Draft());
@@ -49,11 +59,13 @@ public partial class IngredientRow : InlineRow
     {
         SetContent(editing: false, confirming: false, ingredient.Name);
         _detail.Text = $"{ingredient.Unit.Name} · {ingredient.Category.Name}";
+        ShowStyle(ingredient.Category, icon: true);
     }
 
-    public void ShowDeleteConfirm(string name)
+    public void ShowDeleteConfirm(Ingredient ingredient)
     {
-        SetContent(editing: false, confirming: true, $"Delete “{name}”?");
+        SetContent(editing: false, confirming: true, $"Delete “{ingredient.Name}”?");
+        ShowStyle(ingredient.Category, icon: true);
     }
 
     public void ShowEditor(
@@ -65,6 +77,14 @@ public partial class IngredientRow : InlineRow
         _nameEdit.CaretColumn = draft.Name.Length;
         _unitIds = Fill(_unit, units.Select(u => (u.Id, u.Name)), draft.UnitId, "Unit");
         _categoryIds = Fill(_category, categories.Select(c => (c.Id, c.Name)), draft.CategoryId, "Category");
+        _categories = categories;
+        ShowStyle(categories.FirstOrDefault(c => c.Id == draft.CategoryId), icon: false);
+    }
+
+    private void ShowStyle(IngredientCategory? category, bool icon)
+    {
+        LookupStyle.Tint(this, category?.Color);
+        LookupStyle.ShowIcon(_icon, icon ? category?.Icon : null, category?.Color);
     }
 
     private void SetContent(bool editing, bool confirming, string label)

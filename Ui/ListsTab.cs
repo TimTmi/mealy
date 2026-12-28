@@ -23,11 +23,11 @@ public partial class ListsTab : VBoxContainer
         GetNode<LookupList>("Body/Lists/Units")
             .Bind(app.Units, (id, name) => new Unit(id, name), x => x.Name);
         GetNode<LookupList>("Body/Lists/IngredientCategories")
-            .Bind(app.IngredientCategories, (id, name) => new IngredientCategory(id, name), x => x.Name);
+            .Bind(app.IngredientCategories, (id, name, color, icon) => new IngredientCategory(id, name, color, icon));
         GetNode<LookupList>("Body/Lists/DishCategories")
-            .Bind(app.DishCategories, (id, name) => new DishCategory(id, name), x => x.Name);
+            .Bind(app.DishCategories, (id, name, color, icon) => new DishCategory(id, name, color, icon));
         GetNode<LookupList>("Body/Lists/MealTypes")
-            .Bind(app.MealTypes, (id, name) => new MealType(id, name), x => x.Name);
+            .Bind(app.MealTypes, (id, name, color, icon) => new MealType(id, name, color, icon));
 
         var group = new ButtonGroup();
         foreach (var list in lists)

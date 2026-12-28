@@ -194,7 +194,7 @@ public partial class IngredientList : PanelContainer
         else if (itemId == _rows.Target && _rows.Mode == InlineMode.Editing)
             row.ShowEditor(_draft, Find(itemId)!.Name, _units, _categories);
         else if (itemId == _rows.Target && _rows.Mode == InlineMode.ConfirmingDelete)
-            row.ShowDeleteConfirm(Find(itemId)!.Name);
+            row.ShowDeleteConfirm(Find(itemId)!);
         else
             row.ShowItem(Find(itemId)!);
     }
