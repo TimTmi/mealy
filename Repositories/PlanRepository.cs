@@ -57,7 +57,7 @@ public sealed class PlanRepository(Database db, IRepository<MealType> mealTypes,
 
     private List<Plan> Load(Guid? id)
     {
-        (string, object)[] parameters = id is null ? [] : [("$id", id.Value)];
+        (string, object?)[] parameters = id is null ? [] : [("$id", id.Value)];
         var plans = db.Query(
             $"SELECT id, date FROM plan {(id is null ? "" : "WHERE id = $id")} ORDER BY date",
             r => (Id: r.GetGuid(0), Date: r.GetFieldValue<DateOnly>(1)),

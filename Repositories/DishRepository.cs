@@ -55,7 +55,7 @@ public sealed class DishRepository(
 
     private List<Dish> Load(Guid? id)
     {
-        (string, object)[] parameters = id is null ? [] : [("$id", id.Value)];
+        (string, object?)[] parameters = id is null ? [] : [("$id", id.Value)];
         var dishes = db.Query(
             $"SELECT id, name, category_id FROM dish {(id is null ? "" : "WHERE id = $id")} ORDER BY name COLLATE NOCASE",
             r => (Id: r.GetGuid(0), Name: r.GetString(1), CategoryId: r.GetGuid(2)),

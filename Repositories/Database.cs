@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 4;
+    public const int SchemaVersion = 5;
 
     public SqliteConnection Connection { get; }
 
@@ -71,6 +71,12 @@ public sealed class Database : IDisposable
             Execute(SeedV4);
         }
 
+        if (version < 5)
+        {
+            Execute(SchemaV5);
+            Execute(SeedV5);
+        }
+
         if (version < SchemaVersion)
         {
             Execute($"PRAGMA user_version = {SchemaVersion};");
@@ -80,7 +86,7 @@ public sealed class Database : IDisposable
     }
 
     /// <summary>Runs a statement. Parameter values go through <see cref="ToDbValue"/>.</summary>
-    internal void Execute(string sql, params (string Name, object Value)[] parameters)
+    internal void Execute(string sql, params (string Name, object? Value)[] parameters)
     {
         using var command = Command(sql, parameters);
         command.ExecuteNonQuery();
@@ -88,7 +94,7 @@ public sealed class Database : IDisposable
 
     /// <summary>Runs a query and maps every row; the reader is closed before returning.</summary>
     internal List<T> Query<T>(
-        string sql, Func<SqliteDataReader, T> map, params (string Name, object Value)[] parameters)
+        string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
     {
         using var command = Command(sql, parameters);
         using var reader = command.ExecuteReader();
@@ -107,7 +113,7 @@ public sealed class Database : IDisposable
         return command.ExecuteScalar();
     }
 
-    private SqliteCommand Command(string sql, (string Name, object Value)[] parameters)
+    private SqliteCommand Command(string sql, (string Name, object? Value)[] parameters)
     {
         var command = Connection.CreateCommand();
         command.CommandText = sql;
@@ -120,8 +126,9 @@ public sealed class Database : IDisposable
     }
 
     // The single place domain values become column values, so storage formats can't drift per query.
-    private static object ToDbValue(object value) => value switch
+    private static object ToDbValue(object? value) => value switch
     {
+        null => DBNull.Value,
         Guid guid => guid.ToString(),
         DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         decimal number => number.ToString(CultureInfo.InvariantCulture),
@@ -236,6 +243,44 @@ public sealed class Database : IDisposable
             Execute("UPDATE ingredient SET name = $name WHERE id = $id", ("$name", renamed), ("$id", id));
         }
     }
+
+    // Categories and meal types get an optional colour and icon (D14). Both hold keys, not values: a palette
+    // entry in Ui/Theme.tres and an SVG name under Icons/Lookups/; NULL or an unknown key shows none.
+    private const string SchemaV5 = """
+        ALTER TABLE ingredient_category ADD COLUMN color TEXT;
+        ALTER TABLE ingredient_category ADD COLUMN icon TEXT;
+        ALTER TABLE dish_category ADD COLUMN color TEXT;
+        ALTER TABLE dish_category ADD COLUMN icon TEXT;
+        ALTER TABLE meal_type ADD COLUMN color TEXT;
+        ALTER TABLE meal_type ADD COLUMN icon TEXT;
+        """;
+
+    // Defaults for the v1 seed rows, by fixed id: rows the user deleted are simply not there to update.
+    private const string SeedV5 = """
+        CREATE TEMP TABLE style_v5 (id TEXT PRIMARY KEY, color TEXT, icon TEXT);
+        INSERT INTO style_v5 VALUES
+            ('b9b283b7-6eea-4bc4-bf61-bd722cc41a74', 'green', 'Carrot'),
+            ('1a522775-4742-4d73-b087-a4fb5a8605dc', 'red', 'Beef'),
+            ('35fa4040-a223-4f2f-bd23-8dbc4e94f4d6', 'yellow', 'Milk'),
+            ('c1359684-1f13-43a9-99b2-072c71642755', 'orange', 'Wheat'),
+            ('5f25ed3b-c8c0-4dbb-b57b-e70a35ff8011', 'purple', 'Package'),
+            ('2b58386a-1d78-4c84-b0ea-a850642a5727', 'pink', 'Flame'),
+            ('769871da-a090-45c0-ab8a-ce9b2efbbe95', 'blue', 'Snowflake'),
+            ('69fea21d-7a2e-472c-8b36-f92c3e0633e5', 'red', 'UtensilsCrossed'),
+            ('03e2b882-3acb-455c-9bbb-379ded15ce90', 'orange', 'Sandwich'),
+            ('8083b31c-8606-48f2-80b3-d5ae5e3c4603', 'yellow', 'Soup'),
+            ('e9b1f991-f591-4908-906f-4bb08c5eb562', 'green', 'Salad'),
+            ('e1ac35da-2bf4-491c-af71-dbc1268bc646', 'pink', 'CakeSlice'),
+            ('7b52d073-baf5-4a54-a530-c1172d46e3bb', 'blue', 'CupSoda'),
+            ('641bdf6d-06cf-49a9-8f21-a39b03fe860b', 'yellow', 'Sunrise'),
+            ('ab324611-f457-4079-af11-bc12b248625a', 'green', 'Sun'),
+            ('dc04bd9f-f805-48b0-bcf8-c478bf9478c7', 'blue', 'Moon'),
+            ('f79f29a5-4f1c-4df4-9b11-6c8dfd8e3b3c', 'purple', 'Cookie');
+        UPDATE ingredient_category SET color = s.color, icon = s.icon FROM style_v5 s WHERE s.id = ingredient_category.id;
+        UPDATE dish_category SET color = s.color, icon = s.icon FROM style_v5 s WHERE s.id = dish_category.id;
+        UPDATE meal_type SET color = s.color, icon = s.icon FROM style_v5 s WHERE s.id = meal_type.id;
+        DROP TABLE style_v5;
+        """;
 
     // Fixed ids (lowercase Guid "D" format, matching Guid.ToString()) so defaults are stable across installs.
     private const string SeedV1 = """

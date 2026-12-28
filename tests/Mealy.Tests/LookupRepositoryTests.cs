@@ -1,4 +1,6 @@
+using mealy.Dishes;
 using mealy.Ingredients;
+using mealy.Plans;
 using mealy.Repositories;
 using Xunit;
 
@@ -48,5 +50,34 @@ public sealed class LookupRepositoryTests : RepositoryTestBase
 
         Assert.Throws<EntityInUseException>(() => Units.Delete(Gram.Id));
         Assert.NotNull(Units.GetById(Gram.Id));
+    }
+
+    [Fact]
+    public void StyledLookups_RoundTripColourAndIcon()
+    {
+        var soups = new DishCategory(Guid.NewGuid(), "Stews", "teal", "CookingPot");
+        DishCategories.Upsert(soups);
+        var loaded = DishCategories.GetById(soups.Id)!;
+        Assert.Equal(("Stews", "teal", "CookingPot"), (loaded.Name, loaded.Color, loaded.Icon));
+
+        DishCategories.Upsert(new DishCategory(soups.Id, "Stews"));
+        loaded = DishCategories.GetById(soups.Id)!;
+        Assert.Equal(((string?)null, (string?)null), (loaded.Color, loaded.Icon));
+
+        MealTypes.Upsert(new MealType(Breakfast.Id, "Breakfast", "orange", null));
+        var breakfast = MealTypes.GetAll().Single(m => m.Id == Breakfast.Id);
+        Assert.Equal(("orange", (string?)null), (breakfast.Color, breakfast.Icon));
+    }
+
+    [Fact]
+    public void SeededStyles_ReachReferencingEntities()
+    {
+        var tomato = SaveIngredient("Tomato");
+        var category = Ingredients.GetById(tomato.Id)!.Category;
+        Assert.Equal(("green", "Carrot"), (category.Color, category.Icon));
+
+        IngredientCategories.Upsert(new IngredientCategory(Produce.Id, "Produce", "blue", "LeafyGreen"));
+        category = Ingredients.GetById(tomato.Id)!.Category;
+        Assert.Equal(("blue", "LeafyGreen"), (category.Color, category.Icon));
     }
 }
