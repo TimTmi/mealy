@@ -14,6 +14,7 @@ script = ExtResource("1_list")
 
 [node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 2
+theme_type_variation = &"CardLayout"
 
 [node name="Header" type="HBoxContainer" parent="Layout"]
 layout_mode = 2
