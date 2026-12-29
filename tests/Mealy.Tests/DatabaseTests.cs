@@ -10,8 +10,13 @@ public sealed class DatabaseTests : IDisposable
     private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
     private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
 
-    // Back to before v5: no colour or icon on categories and meal types. Older migration tests start with it.
-    private const string UndoV5 = """
+    // Back to before v6: dish names not unique.
+    private const string UndoV6 = """
+        DROP INDEX ux_dish_name;
+        """;
+
+    // Back to before v5: also no colour or icon on categories and meal types. Older migration tests start with it.
+    private const string UndoV5 = UndoV6 + """
         ALTER TABLE ingredient_category DROP COLUMN color;
         ALTER TABLE ingredient_category DROP COLUMN icon;
         ALTER TABLE dish_category DROP COLUMN color;
@@ -162,6 +167,27 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM dish_category WHERE color IS NULL OR icon IS NULL"));
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM meal_type WHERE color IS NULL OR icon IS NULL"));
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM temp.sqlite_master WHERE name = 'style_v5'"));
+    }
+
+    [Fact]
+    public void OpeningV5Database_MakesDishNamesUnique_RenamingDuplicates()
+    {
+        using (var db = new Database(_path))
+        {
+            // Back to v5, with dish names that clash ignoring case.
+            Execute(db, UndoV6);
+            Execute(db, "PRAGMA user_version = 5;");
+            foreach (var name in new[] { "Pho", "pho", "Pho (2)", "Curry", "PHO" })
+                Execute(db, $"INSERT INTO dish VALUES ('{Guid.NewGuid()}', '{name}', '{MainId}')");
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(
+            ["Pho", "pho (3)", "Pho (2)", "Curry", "PHO (4)"],
+            Names(migrated, "SELECT name FROM dish ORDER BY rowid"));
+        Assert.Throws<SqliteException>(() =>
+            Execute(migrated, $"INSERT INTO dish VALUES ('{Guid.NewGuid()}', 'CURRY', '{MainId}')"));
     }
 
     [Fact]

@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 5;
+    public const int SchemaVersion = 6;
 
     public SqliteConnection Connection { get; }
 
@@ -75,6 +75,12 @@ public sealed class Database : IDisposable
         {
             Execute(SchemaV5);
             Execute(SeedV5);
+        }
+
+        if (version < 6)
+        {
+            RenameDuplicateDishesV6();
+            Execute(SchemaV6);
         }
 
         if (version < SchemaVersion)
@@ -254,6 +260,36 @@ public sealed class Database : IDisposable
         ALTER TABLE meal_type ADD COLUMN color TEXT;
         ALTER TABLE meal_type ADD COLUMN icon TEXT;
         """;
+
+    // Dish names become unique, ignoring case, like ingredient names (D16).
+    private const string SchemaV6 = """
+        CREATE UNIQUE INDEX ux_dish_name ON dish (name COLLATE NOCASE);
+        """;
+
+    // Frozen v6 step, run before SchemaV6: the same renaming as RenameDuplicateIngredientsV3, for dishes.
+    private void RenameDuplicateDishesV6()
+    {
+        var taken = new HashSet<string>(
+            Query("SELECT name FROM dish", r => r.GetString(0)), StringComparer.OrdinalIgnoreCase);
+        var duplicates = Query(
+            """
+            SELECT id, name FROM (
+                SELECT id, name, row_number() OVER (PARTITION BY name COLLATE NOCASE ORDER BY rowid) AS n
+                FROM dish)
+            WHERE n > 1 ORDER BY name COLLATE NOCASE, n
+            """,
+            r => (Id: r.GetString(0), Name: r.GetString(1)));
+
+        foreach (var (id, name) in duplicates)
+        {
+            var suffix = 2;
+            while (taken.Contains($"{name} ({suffix})"))
+                suffix++;
+            var renamed = $"{name} ({suffix})";
+            taken.Add(renamed);
+            Execute("UPDATE dish SET name = $name WHERE id = $id", ("$name", renamed), ("$id", id));
+        }
+    }
 
     // Defaults for the v1 seed rows, by fixed id: rows the user deleted are simply not there to update.
     private const string SeedV5 = """

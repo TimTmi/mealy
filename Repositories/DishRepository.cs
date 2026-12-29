@@ -19,12 +19,20 @@ public sealed class DishRepository(
     public void Upsert(Dish entity)
     {
         using var transaction = db.Connection.BeginTransaction();
-        db.Execute(
-            """
-            INSERT INTO dish (id, name, category_id) VALUES ($id, $name, $category)
-            ON CONFLICT (id) DO UPDATE SET name = excluded.name, category_id = excluded.category_id
-            """,
-            ("$id", entity.Id), ("$name", entity.Name), ("$category", entity.Category.Id));
+        try
+        {
+            db.Execute(
+                """
+                INSERT INTO dish (id, name, category_id) VALUES ($id, $name, $category)
+                ON CONFLICT (id) DO UPDATE SET name = excluded.name, category_id = excluded.category_id
+                """,
+                ("$id", entity.Id), ("$name", entity.Name), ("$category", entity.Category.Id));
+        }
+        catch (SqliteException e) when (SqliteErrors.IsUnique(e))
+        {
+            throw new DuplicateEntityException(nameof(Dish), e);
+        }
+
         db.Execute("DELETE FROM dish_ingredient WHERE dish_id = $id", ("$id", entity.Id));
         for (var position = 0; position < entity.Ingredients.Count; position++)
         {
