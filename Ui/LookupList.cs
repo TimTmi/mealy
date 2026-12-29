@@ -19,11 +19,13 @@ public partial class LookupList : PanelContainer
 
     private Label _error = null!;
     private Label _empty = null!;
+    private TileGrid _grid = null!;
     private InlineRows<LookupRow> _rows = null!;
 
     private Func<IReadOnlyList<Item>> _load = () => [];
     private Action<Guid, LookupDraft> _save = (_, _) => { };
     private Action<Guid> _delete = _ => { };
+    private Action<Guid, int>? _move;
 
     private IReadOnlyList<Item> _items = [];
     private string _filter = "";
@@ -39,8 +41,9 @@ public partial class LookupList : PanelContainer
         add.Pressed += StartAdding;
         _error = GetNode<Label>("Layout/Error");
         _empty = GetNode<Label>("Layout/Empty");
+        _grid = GetNode<TileGrid>("Layout/Scroll/Rows");
         _rows = new InlineRows<LookupRow>(
-            GetNode<Container>("Layout/Scroll/Rows"), add, RowScene,
+            _grid, add, RowScene,
             ids: () => _items.Select(i => i.Id),
             matches: Matches,
             wire: Wire,
@@ -60,6 +63,18 @@ public partial class LookupList : PanelContainer
         Bind(
             repository, (id, draft) => create(id, draft.Name, draft.Color, draft.Icon),
             e => new LookupDraft(e.Name, e.Color, e.Icon), styled: true);
+
+    /// <summary>
+    /// A styled lookup the user orders (meal types, D18): tiles also move up and down, in one column so the order
+    /// reads top to bottom.
+    /// </summary>
+    public void Bind<T>(IOrderedRepository<T> repository, Func<Guid, string, string?, string?, T> create)
+        where T : IStyledLookup
+    {
+        Bind((IRepository<T>)repository, create);
+        _move = repository.Move;
+        _grid.MaxColumns = 1;
+    }
 
     private void Bind<T>(IRepository<T> repository, Func<Guid, LookupDraft, T> create, Func<T, LookupDraft> read, bool styled)
         where T : IEntity
@@ -95,6 +110,8 @@ public partial class LookupList : PanelContainer
         row.DeleteConfirmed += ConfirmDelete;
         if (id is { } itemId)
         {
+            row.Movable = _move != null;
+            row.MoveRequested += offset => Move(itemId, offset);
             row.EditRequested += () =>
             {
                 _draft = Find(itemId)!.Values;
@@ -130,6 +147,15 @@ public partial class LookupList : PanelContainer
     {
         SetError(text);
         _rows.ActiveRow?.TakeFocus();
+    }
+
+    // Moves the tile in place, so it stays expanded with the button that moved it focused.
+    private void Move(Guid id, int offset)
+    {
+        _move?.Invoke(id, offset);
+        _items = _load();
+        SetError("");
+        _rows.Reorder();
     }
 
     private void ConfirmDelete()
@@ -178,7 +204,10 @@ public partial class LookupList : PanelContainer
         else if (itemId == _rows.Target && _rows.Mode == InlineMode.ConfirmingDelete)
             row.ShowDeleteConfirm(Find(itemId)!.Values);
         else
-            row.ShowItem(Find(itemId)!.Values);
+        {
+            var index = _items.ToList().FindIndex(i => i.Id == itemId);
+            row.ShowItem(_items[index].Values, first: index == 0, last: index == _items.Count - 1);
+        }
     }
 
     private void UpdateEmpty()

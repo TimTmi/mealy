@@ -96,6 +96,24 @@ public sealed class InlineRows<TRow>(
         QueueRender();
     }
 
+    /// <summary>
+    /// Puts the rows in the order <c>ids</c> gives now and shows each again, without rebuilding them, so focus
+    /// and expanded tiles stay (e.g. after moving an item).
+    /// </summary>
+    public void Reorder()
+    {
+        if (_renderQueued)
+            return; // the pending rebuild orders them
+        var index = _addRow == null ? 0 : 1;
+        foreach (var id in ids())
+        {
+            if (!_rowById.TryGetValue(id, out var row))
+                continue;
+            container.MoveChild(row, index++);
+            show(row, id);
+        }
+    }
+
     public void QueueRender()
     {
         if (_renderQueued)
