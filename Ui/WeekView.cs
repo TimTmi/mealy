@@ -6,8 +6,9 @@ using Godot;
 namespace mealy.Ui;
 
 /// <summary>
-/// The Plan home (design.md → Screens & navigation): one week, Monday first (D18), one read-only block per day.
-/// Previous/next week and Today move it; a day block asks for the day editor.
+/// The Plan home (design.md → Screens & navigation): one week, Monday first (D18), one read-only block per day,
+/// at most 4 across (4 × 2 when wide), centred vertically. The arrows beside the week's range move it; a day
+/// block asks for the day editor. It opens on the current week.
 /// </summary>
 public partial class WeekView : PanelContainer
 {
@@ -33,11 +34,6 @@ public partial class WeekView : PanelContainer
         _scroll = GetNode<ScrollContainer>("%Scroll");
         GetNode<Button>("%Previous").Pressed += () => ShowWeek(Start.AddDays(-7));
         GetNode<Button>("%Next").Pressed += () => ShowWeek(Start.AddDays(7));
-        GetNode<Button>("%Today").Pressed += () =>
-        {
-            ShowWeek(PlanDates.Today);
-            FocusDay(PlanDates.Today);
-        };
         GetNode<Button>("%GoToDishes").Pressed += () => DishesRequested?.Invoke();
 
         var grid = GetNode<Container>("%Days");
