@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 6;
+    public const int SchemaVersion = 7;
 
     public SqliteConnection Connection { get; }
 
@@ -81,6 +81,11 @@ public sealed class Database : IDisposable
         {
             RenameDuplicateDishesV6();
             Execute(SchemaV6);
+        }
+
+        if (version < 7)
+        {
+            Execute(SeedV7);
         }
 
         if (version < SchemaVersion)
@@ -387,5 +392,122 @@ public sealed class Database : IDisposable
         WHERE EXISTS (SELECT 1 FROM unit WHERE unit.id = seed.unit_id)
           AND EXISTS (SELECT 1 FROM ingredient_category WHERE ingredient_category.id = seed.category_id)
         ON CONFLICT DO NOTHING;
+        """;
+
+    // 15 staple dishes on fixed ids (D17), built only from the v4 ingredients. Runs once, so deletions stick.
+    // A dish is skipped whole if its name is taken or its category or any of its ingredients is gone.
+    private const string SeedV7 = """
+        CREATE TEMP TABLE dish_v7 (id TEXT PRIMARY KEY, name TEXT, category_id TEXT);
+        CREATE TEMP TABLE dish_ingredient_v7 (dish_id TEXT, position INTEGER, ingredient_id TEXT, amount TEXT);
+        INSERT INTO dish_v7 VALUES
+            ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 'Omelette', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
+            ('79cfd7bd-f251-4392-b751-a1c50a3010f3', 'Bacon and eggs', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
+            ('d9ec5469-366e-414b-84f4-646f28159edb', 'Grilled cheese sandwich', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
+            ('36324c25-1c54-4ad8-be01-cfd574f832a7', 'Tomato pasta', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
+            ('ce4d3f0d-d02e-4d99-8243-23523d6d5e44', 'Spaghetti bolognese', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
+            ('285f7d58-109f-48a6-ab74-af3048ff601e', 'Fried rice', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
+            ('be8ab162-c0b5-4fd2-8b80-66d4296ba41b', 'Chicken and rice', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
+            ('b353dc8d-0900-46fc-ba8b-cf2d12832588', 'Baked salmon with potatoes', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
+            ('f7c70125-2332-43d9-8422-0b5ebf9865a1', 'Mashed potatoes', '03e2b882-3acb-455c-9bbb-379ded15ce90'),
+            ('9ae55a9f-8bfb-447b-ac93-9ae064e34142', 'Peas and carrots', '03e2b882-3acb-455c-9bbb-379ded15ce90'),
+            ('eb8caa0c-63a6-4b18-8d36-e9492553bf5c', 'Vegetable soup', '8083b31c-8606-48f2-80b3-d5ae5e3c4603'),
+            ('3eac89c1-20c2-4e96-9317-40df599a2954', 'Tomato soup', '8083b31c-8606-48f2-80b3-d5ae5e3c4603'),
+            ('48403651-0635-4c90-93de-359cd681a70d', 'Chicken salad', 'e9b1f991-f591-4908-906f-4bb08c5eb562'),
+            ('d7499e0d-d70e-4e1c-8b58-fac1c0ce2174', 'Tomato salad', 'e9b1f991-f591-4908-906f-4bb08c5eb562'),
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 'Pancakes', 'e1ac35da-2bf4-491c-af71-dbc1268bc646');
+        INSERT INTO dish_ingredient_v7 VALUES
+            ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 0, '79e55e89-d60c-41d2-b05f-3838eb697437', '3'),
+            ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 1, 'e69a02f4-0c53-407b-9a12-4b8f6a47e929', '30'),
+            ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 2, '29ea37fe-10df-4db5-946a-698b456a264d', '10'),
+            ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 3, '58deb313-bdbb-4d39-8486-da404a71c369', '30'),
+            ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 4, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.25'),
+            ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 5, '9d1d3781-0cd6-424b-b80a-7b35574c3eb8', '0.25'),
+            ('79cfd7bd-f251-4392-b751-a1c50a3010f3', 0, '0814d91f-2d0d-42be-8796-8562ac765f5d', '100'),
+            ('79cfd7bd-f251-4392-b751-a1c50a3010f3', 1, '79e55e89-d60c-41d2-b05f-3838eb697437', '2'),
+            ('79cfd7bd-f251-4392-b751-a1c50a3010f3', 2, '77670b85-ebd3-49bf-a4af-ecdcd051b282', '60'),
+            ('d9ec5469-366e-414b-84f4-646f28159edb', 0, '77670b85-ebd3-49bf-a4af-ecdcd051b282', '100'),
+            ('d9ec5469-366e-414b-84f4-646f28159edb', 1, '58deb313-bdbb-4d39-8486-da404a71c369', '60'),
+            ('d9ec5469-366e-414b-84f4-646f28159edb', 2, '29ea37fe-10df-4db5-946a-698b456a264d', '15'),
+            ('36324c25-1c54-4ad8-be01-cfd574f832a7', 0, 'ff6ff6b3-8236-4b26-933c-e4b2f42ea74c', '200'),
+            ('36324c25-1c54-4ad8-be01-cfd574f832a7', 1, '71581d8d-c0d5-49d3-a02f-9bb1ef588880', '400'),
+            ('36324c25-1c54-4ad8-be01-cfd574f832a7', 2, 'df7b3019-1b69-489c-984c-631bbf3f5846', '1'),
+            ('36324c25-1c54-4ad8-be01-cfd574f832a7', 3, 'eb98d264-0ba5-431a-959f-89bfce6db1fa', '2'),
+            ('36324c25-1c54-4ad8-be01-cfd574f832a7', 4, '9abcee64-d286-4209-b2dd-e0f0e4960657', '15'),
+            ('36324c25-1c54-4ad8-be01-cfd574f832a7', 5, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.5'),
+            ('ce4d3f0d-d02e-4d99-8243-23523d6d5e44', 0, 'ff6ff6b3-8236-4b26-933c-e4b2f42ea74c', '200'),
+            ('ce4d3f0d-d02e-4d99-8243-23523d6d5e44', 1, 'e257492f-0db2-4790-99de-66b106b0c5dc', '250'),
+            ('ce4d3f0d-d02e-4d99-8243-23523d6d5e44', 2, '71581d8d-c0d5-49d3-a02f-9bb1ef588880', '400'),
+            ('ce4d3f0d-d02e-4d99-8243-23523d6d5e44', 3, 'df7b3019-1b69-489c-984c-631bbf3f5846', '1'),
+            ('ce4d3f0d-d02e-4d99-8243-23523d6d5e44', 4, 'eb98d264-0ba5-431a-959f-89bfce6db1fa', '2'),
+            ('ce4d3f0d-d02e-4d99-8243-23523d6d5e44', 5, 'a1222813-8c17-4eaf-ab3c-a131a15b8e10', '80'),
+            ('ce4d3f0d-d02e-4d99-8243-23523d6d5e44', 6, '9abcee64-d286-4209-b2dd-e0f0e4960657', '15'),
+            ('285f7d58-109f-48a6-ab74-af3048ff601e', 0, 'e4dbdac6-96e2-4b6a-8e2b-6716e54a4644', '200'),
+            ('285f7d58-109f-48a6-ab74-af3048ff601e', 1, '79e55e89-d60c-41d2-b05f-3838eb697437', '2'),
+            ('285f7d58-109f-48a6-ab74-af3048ff601e', 2, '31851833-ac22-4012-a4a0-47eca82b6188', '80'),
+            ('285f7d58-109f-48a6-ab74-af3048ff601e', 3, 'a1222813-8c17-4eaf-ab3c-a131a15b8e10', '60'),
+            ('285f7d58-109f-48a6-ab74-af3048ff601e', 4, 'df7b3019-1b69-489c-984c-631bbf3f5846', '1'),
+            ('285f7d58-109f-48a6-ab74-af3048ff601e', 5, '7a1cf8fe-3c39-4036-ae41-a24a5d83052d', '2'),
+            ('285f7d58-109f-48a6-ab74-af3048ff601e', 6, '9abcee64-d286-4209-b2dd-e0f0e4960657', '15'),
+            ('be8ab162-c0b5-4fd2-8b80-66d4296ba41b', 0, '1cdef04a-276d-4181-b682-5b6719897d9a', '300'),
+            ('be8ab162-c0b5-4fd2-8b80-66d4296ba41b', 1, 'e4dbdac6-96e2-4b6a-8e2b-6716e54a4644', '200'),
+            ('be8ab162-c0b5-4fd2-8b80-66d4296ba41b', 2, '002da633-76b6-466c-9e34-307165b34301', '400'),
+            ('be8ab162-c0b5-4fd2-8b80-66d4296ba41b', 3, 'df7b3019-1b69-489c-984c-631bbf3f5846', '1'),
+            ('be8ab162-c0b5-4fd2-8b80-66d4296ba41b', 4, 'eb98d264-0ba5-431a-959f-89bfce6db1fa', '2'),
+            ('be8ab162-c0b5-4fd2-8b80-66d4296ba41b', 5, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.5'),
+            ('b353dc8d-0900-46fc-ba8b-cf2d12832588', 0, '74f1b056-cf51-47bb-ab3a-d0fa41c05198', '300'),
+            ('b353dc8d-0900-46fc-ba8b-cf2d12832588', 1, '97c7fb7b-b8b4-4c1d-be30-856469271422', '400'),
+            ('b353dc8d-0900-46fc-ba8b-cf2d12832588', 2, '9abcee64-d286-4209-b2dd-e0f0e4960657', '20'),
+            ('b353dc8d-0900-46fc-ba8b-cf2d12832588', 3, 'eb98d264-0ba5-431a-959f-89bfce6db1fa', '2'),
+            ('b353dc8d-0900-46fc-ba8b-cf2d12832588', 4, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.5'),
+            ('b353dc8d-0900-46fc-ba8b-cf2d12832588', 5, '9d1d3781-0cd6-424b-b80a-7b35574c3eb8', '0.25'),
+            ('f7c70125-2332-43d9-8422-0b5ebf9865a1', 0, '97c7fb7b-b8b4-4c1d-be30-856469271422', '600'),
+            ('f7c70125-2332-43d9-8422-0b5ebf9865a1', 1, 'e69a02f4-0c53-407b-9a12-4b8f6a47e929', '100'),
+            ('f7c70125-2332-43d9-8422-0b5ebf9865a1', 2, '29ea37fe-10df-4db5-946a-698b456a264d', '40'),
+            ('f7c70125-2332-43d9-8422-0b5ebf9865a1', 3, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.5'),
+            ('9ae55a9f-8bfb-447b-ac93-9ae064e34142', 0, '31851833-ac22-4012-a4a0-47eca82b6188', '200'),
+            ('9ae55a9f-8bfb-447b-ac93-9ae064e34142', 1, 'a1222813-8c17-4eaf-ab3c-a131a15b8e10', '150'),
+            ('9ae55a9f-8bfb-447b-ac93-9ae064e34142', 2, '29ea37fe-10df-4db5-946a-698b456a264d', '15'),
+            ('9ae55a9f-8bfb-447b-ac93-9ae064e34142', 3, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.25'),
+            ('eb8caa0c-63a6-4b18-8d36-e9492553bf5c', 0, '97c7fb7b-b8b4-4c1d-be30-856469271422', '300'),
+            ('eb8caa0c-63a6-4b18-8d36-e9492553bf5c', 1, 'a1222813-8c17-4eaf-ab3c-a131a15b8e10', '150'),
+            ('eb8caa0c-63a6-4b18-8d36-e9492553bf5c', 2, 'df7b3019-1b69-489c-984c-631bbf3f5846', '1'),
+            ('eb8caa0c-63a6-4b18-8d36-e9492553bf5c', 3, '9243ff64-274a-4d89-b088-7b2956112d2f', '2'),
+            ('eb8caa0c-63a6-4b18-8d36-e9492553bf5c', 4, 'eb98d264-0ba5-431a-959f-89bfce6db1fa', '2'),
+            ('eb8caa0c-63a6-4b18-8d36-e9492553bf5c', 5, '002da633-76b6-466c-9e34-307165b34301', '1000'),
+            ('eb8caa0c-63a6-4b18-8d36-e9492553bf5c', 6, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '1'),
+            ('3eac89c1-20c2-4e96-9317-40df599a2954', 0, '71581d8d-c0d5-49d3-a02f-9bb1ef588880', '800'),
+            ('3eac89c1-20c2-4e96-9317-40df599a2954', 1, 'df7b3019-1b69-489c-984c-631bbf3f5846', '1'),
+            ('3eac89c1-20c2-4e96-9317-40df599a2954', 2, 'eb98d264-0ba5-431a-959f-89bfce6db1fa', '2'),
+            ('3eac89c1-20c2-4e96-9317-40df599a2954', 3, '002da633-76b6-466c-9e34-307165b34301', '500'),
+            ('3eac89c1-20c2-4e96-9317-40df599a2954', 4, '29ea37fe-10df-4db5-946a-698b456a264d', '20'),
+            ('3eac89c1-20c2-4e96-9317-40df599a2954', 5, '82b412d7-ccd7-439c-9b2d-46e07c1d229c', '5'),
+            ('48403651-0635-4c90-93de-359cd681a70d', 0, '1cdef04a-276d-4181-b682-5b6719897d9a', '250'),
+            ('48403651-0635-4c90-93de-359cd681a70d', 1, '9243ff64-274a-4d89-b088-7b2956112d2f', '2'),
+            ('48403651-0635-4c90-93de-359cd681a70d', 2, '9abcee64-d286-4209-b2dd-e0f0e4960657', '15'),
+            ('48403651-0635-4c90-93de-359cd681a70d', 3, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.25'),
+            ('48403651-0635-4c90-93de-359cd681a70d', 4, '9d1d3781-0cd6-424b-b80a-7b35574c3eb8', '0.25'),
+            ('d7499e0d-d70e-4e1c-8b58-fac1c0ce2174', 0, '9243ff64-274a-4d89-b088-7b2956112d2f', '4'),
+            ('d7499e0d-d70e-4e1c-8b58-fac1c0ce2174', 1, 'df7b3019-1b69-489c-984c-631bbf3f5846', '0.5'),
+            ('d7499e0d-d70e-4e1c-8b58-fac1c0ce2174', 2, '9abcee64-d286-4209-b2dd-e0f0e4960657', '20'),
+            ('d7499e0d-d70e-4e1c-8b58-fac1c0ce2174', 3, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.25'),
+            ('d7499e0d-d70e-4e1c-8b58-fac1c0ce2174', 4, '9d1d3781-0cd6-424b-b80a-7b35574c3eb8', '0.25'),
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 0, 'bfc4f31e-d667-4f8e-a86b-c5351d085fb0', '125'),
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 1, 'e69a02f4-0c53-407b-9a12-4b8f6a47e929', '250'),
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 2, '79e55e89-d60c-41d2-b05f-3838eb697437', '1'),
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 3, '82b412d7-ccd7-439c-9b2d-46e07c1d229c', '15'),
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 4, '29ea37fe-10df-4db5-946a-698b456a264d', '20'),
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 5, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.25');
+        INSERT INTO dish (id, name, category_id)
+        SELECT id, name, category_id FROM dish_v7 s
+        WHERE EXISTS (SELECT 1 FROM dish_category c WHERE c.id = s.category_id)
+          AND NOT EXISTS (
+              SELECT 1 FROM dish_ingredient_v7 l
+              WHERE l.dish_id = s.id AND NOT EXISTS (SELECT 1 FROM ingredient i WHERE i.id = l.ingredient_id))
+        ON CONFLICT DO NOTHING;
+        INSERT INTO dish_ingredient (dish_id, position, ingredient_id, amount)
+        SELECT l.dish_id, l.position, l.ingredient_id, l.amount FROM dish_ingredient_v7 l
+        WHERE EXISTS (SELECT 1 FROM dish d WHERE d.id = l.dish_id);
+        DROP TABLE dish_v7;
+        DROP TABLE dish_ingredient_v7;
         """;
 }

@@ -10,8 +10,13 @@ public sealed class DatabaseTests : IDisposable
     private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
     private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
 
-    // Back to before v6: dish names not unique.
-    private const string UndoV6 = """
+    // Back to before v7: no seeded dishes (their ingredient lines cascade).
+    private const string UndoV7 = """
+        DELETE FROM dish;
+        """;
+
+    // Back to before v6: also dish names not unique.
+    private const string UndoV6 = UndoV7 + """
         DROP INDEX ux_dish_name;
         """;
 
@@ -45,6 +50,8 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(4, Scalar<long>(db, "SELECT count(*) FROM meal_type"));
         Assert.Equal("g", Scalar<string>(db, $"SELECT name FROM unit WHERE id = '{GramId}'"));
         Assert.Equal(25, Scalar<long>(db, "SELECT count(*) FROM ingredient"));
+        Assert.Equal(15, Scalar<long>(db, "SELECT count(*) FROM dish"));
+        Assert.Equal(81, Scalar<long>(db, "SELECT count(*) FROM dish_ingredient"));
     }
 
     [Fact]
@@ -185,9 +192,40 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
         Assert.Equal(
             ["Pho", "pho (3)", "Pho (2)", "Curry", "PHO (4)"],
-            Names(migrated, "SELECT name FROM dish ORDER BY rowid"));
+            Names(migrated, "SELECT name FROM dish ORDER BY rowid LIMIT 5")); // the v7 seed follows
         Assert.Throws<SqliteException>(() =>
             Execute(migrated, $"INSERT INTO dish VALUES ('{Guid.NewGuid()}', 'CURRY', '{MainId}')"));
+    }
+
+    [Fact]
+    public void OpeningV6Database_SeedsDishes_SkippingTakenNamesAndMissingReferences()
+    {
+        var omeletteId = Guid.NewGuid();
+        using (var db = new Database(_path))
+        {
+            // Back to v6; the user added their own "omelette", deleted the Soup category and Bacon.
+            Execute(db, UndoV7);
+            Execute(db, $"""
+                INSERT INTO dish VALUES ('{omeletteId}', 'omelette', '{MainId}');
+                DELETE FROM dish_category WHERE name = 'Soup';
+                DELETE FROM ingredient WHERE name = 'Bacon';
+                PRAGMA user_version = 6;
+                """);
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(12, Scalar<long>(migrated, "SELECT count(*) FROM dish")); // 15 - Omelette - 2 soups - Bacon and eggs + own
+        Assert.Equal(omeletteId.ToString(), Scalar<string>(migrated, "SELECT id FROM dish WHERE name = 'Omelette' COLLATE NOCASE"));
+        Assert.Equal(0, Scalar<long>(migrated, $"SELECT count(*) FROM dish_ingredient WHERE dish_id = '{omeletteId}'"));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM dish WHERE name IN ('Bacon and eggs', 'Tomato soup')"));
+        Assert.Equal(
+            ["Rice", "Eggs", "Frozen peas", "Carrot", "Onion", "Soy sauce", "Olive oil"],
+            Names(migrated, """
+                SELECT i.name FROM dish_ingredient di JOIN dish d ON d.id = di.dish_id
+                JOIN ingredient i ON i.id = di.ingredient_id WHERE d.name = 'Fried rice' ORDER BY di.position
+                """));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM temp.sqlite_master WHERE name LIKE '%_v7'"));
     }
 
     [Fact]
@@ -235,7 +273,7 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(0, Scalar<long>(db, "SELECT count(*) FROM meal_dish"));
 
         Execute(db, $"DELETE FROM dish WHERE id = '{dishId}'");
-        Assert.Equal(0, Scalar<long>(db, "SELECT count(*) FROM dish_ingredient"));
+        Assert.Equal(0, Scalar<long>(db, $"SELECT count(*) FROM dish_ingredient WHERE dish_id = '{dishId}'"));
     }
 
     [Fact]
