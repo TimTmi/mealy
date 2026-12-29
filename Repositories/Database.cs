@@ -394,7 +394,8 @@ public sealed class Database : IDisposable
         ON CONFLICT DO NOTHING;
         """;
 
-    // 15 staple dishes on fixed ids (D17). Runs once, so deletions stick. A dish whose name is taken is skipped;
+    // 23 staple dishes on fixed ids (D17), at least 3 per dish category, plus 8 ingredients they need beyond the
+    // v4 ones (bringing every ingredient category to at least 3). Runs once, so deletions stick. A dish whose name is taken is skipped;
     // otherwise everything it needs is linked up: each ingredient, unit and category is found by its seeded id,
     // else by name (the user's own), else added back as seeded (with its v5 colour and icon).
     private const string SeedV7 = """
@@ -423,7 +424,8 @@ public sealed class Database : IDisposable
             ('69fea21d-7a2e-472c-8b36-f92c3e0633e5', 'Main', 'red', 'UtensilsCrossed'),
             ('8083b31c-8606-48f2-80b3-d5ae5e3c4603', 'Soup', 'yellow', 'Soup'),
             ('e1ac35da-2bf4-491c-af71-dbc1268bc646', 'Dessert', 'pink', 'CakeSlice'),
-            ('e9b1f991-f591-4908-906f-4bb08c5eb562', 'Salad', 'green', 'Salad');
+            ('e9b1f991-f591-4908-906f-4bb08c5eb562', 'Salad', 'green', 'Salad'),
+            ('7b52d073-baf5-4a54-a530-c1172d46e3bb', 'Drink', 'blue', 'CupSoda');
         INSERT INTO ingredient_v7 VALUES
             ('df7b3019-1b69-489c-984c-631bbf3f5846', 'Onion', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
             ('eb98d264-0ba5-431a-959f-89bfce6db1fa', 'Garlic', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
@@ -449,7 +451,15 @@ public sealed class Database : IDisposable
             ('7a781ebf-703d-4f08-a4a4-8177e2504b07', 'Salt', '4374b9c0-f1df-44e3-8557-54f4a485131e', '2b58386a-1d78-4c84-b0ea-a850642a5727'),
             ('9d1d3781-0cd6-424b-b80a-7b35574c3eb8', 'Black pepper', '4374b9c0-f1df-44e3-8557-54f4a485131e', '2b58386a-1d78-4c84-b0ea-a850642a5727'),
             ('7a1cf8fe-3c39-4036-ae41-a24a5d83052d', 'Soy sauce', 'fc41ed19-325b-47e7-b177-461e83dc7383', '2b58386a-1d78-4c84-b0ea-a850642a5727'),
-            ('31851833-ac22-4012-a4a0-47eca82b6188', 'Frozen peas', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '769871da-a090-45c0-ab8a-ce9b2efbbe95');
+            ('31851833-ac22-4012-a4a0-47eca82b6188', 'Frozen peas', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '769871da-a090-45c0-ab8a-ce9b2efbbe95'),
+            ('de7dcf3d-17fd-4c57-8655-38857e1aa5ab', 'Lettuce', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('da1257e1-6198-4ca8-9ecf-779671f39c04', 'Cucumber', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('c455c6d8-fbcb-4bf5-9532-a804faeaf01f', 'Lemon', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('29ad922d-a206-4103-a8b7-1ef547fd9f27', 'Banana', '297e4751-47e8-4f6f-86d6-b79f27f38676', 'b9b283b7-6eea-4bc4-bf61-bd722cc41a74'),
+            ('8533946a-cc68-4296-9aeb-4b13b4294661', 'Cocoa powder', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '5f25ed3b-c8c0-4dbb-b57b-e70a35ff8011'),
+            ('2115b997-c556-4fa2-9f5a-a298c6aa1e4f', 'Honey', 'fc41ed19-325b-47e7-b177-461e83dc7383', '5f25ed3b-c8c0-4dbb-b57b-e70a35ff8011'),
+            ('4749bc22-0540-40d0-ae83-0059fb655e8d', 'Frozen berries', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '769871da-a090-45c0-ab8a-ce9b2efbbe95'),
+            ('8eed43f4-aafc-432f-bb9f-a2b6e74f7cff', 'Ice cream', 'ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', '769871da-a090-45c0-ab8a-ce9b2efbbe95');
         INSERT INTO dish_v7 VALUES
             ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 'Omelette', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
             ('79cfd7bd-f251-4392-b751-a1c50a3010f3', 'Bacon and eggs', '69fea21d-7a2e-472c-8b36-f92c3e0633e5'),
@@ -465,7 +475,15 @@ public sealed class Database : IDisposable
             ('3eac89c1-20c2-4e96-9317-40df599a2954', 'Tomato soup', '8083b31c-8606-48f2-80b3-d5ae5e3c4603'),
             ('48403651-0635-4c90-93de-359cd681a70d', 'Chicken salad', 'e9b1f991-f591-4908-906f-4bb08c5eb562'),
             ('d7499e0d-d70e-4e1c-8b58-fac1c0ce2174', 'Tomato salad', 'e9b1f991-f591-4908-906f-4bb08c5eb562'),
-            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 'Pancakes', 'e1ac35da-2bf4-491c-af71-dbc1268bc646');
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 'Pancakes', 'e1ac35da-2bf4-491c-af71-dbc1268bc646'),
+            ('80c7caa1-a191-4099-af63-22814cbe7560', 'Garlic bread', '03e2b882-3acb-455c-9bbb-379ded15ce90'),
+            ('aa427cfe-1d8c-47bc-9ad0-391cee47d329', 'Chicken noodle soup', '8083b31c-8606-48f2-80b3-d5ae5e3c4603'),
+            ('b84a5fbe-0c47-46f0-891e-135ff3c8e529', 'Green salad', 'e9b1f991-f591-4908-906f-4bb08c5eb562'),
+            ('107b6841-4d3f-4739-bcac-a13cf640f19d', 'Chocolate mug cake', 'e1ac35da-2bf4-491c-af71-dbc1268bc646'),
+            ('cdcbcc92-5f94-47f5-bbfb-0ea39fa99a3a', 'Berry crumble', 'e1ac35da-2bf4-491c-af71-dbc1268bc646'),
+            ('3c632a82-cf59-47d3-bde3-764140907df7', 'Hot chocolate', '7b52d073-baf5-4a54-a530-c1172d46e3bb'),
+            ('e6c7b025-ff55-4210-8085-088c9cc76b15', 'Berry smoothie', '7b52d073-baf5-4a54-a530-c1172d46e3bb'),
+            ('9a702e63-59bf-4964-ad41-d1b2c926199f', 'Banana milkshake', '7b52d073-baf5-4a54-a530-c1172d46e3bb');
         INSERT INTO dish_ingredient_v7 VALUES
             ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 0, '79e55e89-d60c-41d2-b05f-3838eb697437', '3'),
             ('9be58327-ac9d-4c5e-86bb-198bf46902f6', 1, 'e69a02f4-0c53-407b-9a12-4b8f6a47e929', '30'),
@@ -547,7 +565,42 @@ public sealed class Database : IDisposable
             ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 2, '79e55e89-d60c-41d2-b05f-3838eb697437', '1'),
             ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 3, '82b412d7-ccd7-439c-9b2d-46e07c1d229c', '15'),
             ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 4, '29ea37fe-10df-4db5-946a-698b456a264d', '20'),
-            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 5, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.25');
+            ('fd8d36ad-6b6e-44a6-aae1-2f34187e52c6', 5, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.25'),
+            ('80c7caa1-a191-4099-af63-22814cbe7560', 0, '77670b85-ebd3-49bf-a4af-ecdcd051b282', '100'),
+            ('80c7caa1-a191-4099-af63-22814cbe7560', 1, '29ea37fe-10df-4db5-946a-698b456a264d', '30'),
+            ('80c7caa1-a191-4099-af63-22814cbe7560', 2, 'eb98d264-0ba5-431a-959f-89bfce6db1fa', '2'),
+            ('aa427cfe-1d8c-47bc-9ad0-391cee47d329', 0, '1cdef04a-276d-4181-b682-5b6719897d9a', '200'),
+            ('aa427cfe-1d8c-47bc-9ad0-391cee47d329', 1, 'ff6ff6b3-8236-4b26-933c-e4b2f42ea74c', '80'),
+            ('aa427cfe-1d8c-47bc-9ad0-391cee47d329', 2, 'a1222813-8c17-4eaf-ab3c-a131a15b8e10', '100'),
+            ('aa427cfe-1d8c-47bc-9ad0-391cee47d329', 3, 'df7b3019-1b69-489c-984c-631bbf3f5846', '1'),
+            ('aa427cfe-1d8c-47bc-9ad0-391cee47d329', 4, '002da633-76b6-466c-9e34-307165b34301', '1000'),
+            ('aa427cfe-1d8c-47bc-9ad0-391cee47d329', 5, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '1'),
+            ('b84a5fbe-0c47-46f0-891e-135ff3c8e529', 0, 'de7dcf3d-17fd-4c57-8655-38857e1aa5ab', '1'),
+            ('b84a5fbe-0c47-46f0-891e-135ff3c8e529', 1, 'da1257e1-6198-4ca8-9ecf-779671f39c04', '1'),
+            ('b84a5fbe-0c47-46f0-891e-135ff3c8e529', 2, '9243ff64-274a-4d89-b088-7b2956112d2f', '2'),
+            ('b84a5fbe-0c47-46f0-891e-135ff3c8e529', 3, '9abcee64-d286-4209-b2dd-e0f0e4960657', '15'),
+            ('b84a5fbe-0c47-46f0-891e-135ff3c8e529', 4, 'c455c6d8-fbcb-4bf5-9532-a804faeaf01f', '0.5'),
+            ('b84a5fbe-0c47-46f0-891e-135ff3c8e529', 5, '7a781ebf-703d-4f08-a4a4-8177e2504b07', '0.25'),
+            ('107b6841-4d3f-4739-bcac-a13cf640f19d', 0, 'bfc4f31e-d667-4f8e-a86b-c5351d085fb0', '40'),
+            ('107b6841-4d3f-4739-bcac-a13cf640f19d', 1, '82b412d7-ccd7-439c-9b2d-46e07c1d229c', '30'),
+            ('107b6841-4d3f-4739-bcac-a13cf640f19d', 2, '8533946a-cc68-4296-9aeb-4b13b4294661', '15'),
+            ('107b6841-4d3f-4739-bcac-a13cf640f19d', 3, 'e69a02f4-0c53-407b-9a12-4b8f6a47e929', '45'),
+            ('107b6841-4d3f-4739-bcac-a13cf640f19d', 4, '29ea37fe-10df-4db5-946a-698b456a264d', '20'),
+            ('107b6841-4d3f-4739-bcac-a13cf640f19d', 5, '79e55e89-d60c-41d2-b05f-3838eb697437', '1'),
+            ('cdcbcc92-5f94-47f5-bbfb-0ea39fa99a3a', 0, '4749bc22-0540-40d0-ae83-0059fb655e8d', '400'),
+            ('cdcbcc92-5f94-47f5-bbfb-0ea39fa99a3a', 1, 'bfc4f31e-d667-4f8e-a86b-c5351d085fb0', '100'),
+            ('cdcbcc92-5f94-47f5-bbfb-0ea39fa99a3a', 2, '29ea37fe-10df-4db5-946a-698b456a264d', '75'),
+            ('cdcbcc92-5f94-47f5-bbfb-0ea39fa99a3a', 3, '82b412d7-ccd7-439c-9b2d-46e07c1d229c', '75'),
+            ('3c632a82-cf59-47d3-bde3-764140907df7', 0, 'e69a02f4-0c53-407b-9a12-4b8f6a47e929', '250'),
+            ('3c632a82-cf59-47d3-bde3-764140907df7', 1, '8533946a-cc68-4296-9aeb-4b13b4294661', '15'),
+            ('3c632a82-cf59-47d3-bde3-764140907df7', 2, '82b412d7-ccd7-439c-9b2d-46e07c1d229c', '10'),
+            ('e6c7b025-ff55-4210-8085-088c9cc76b15', 0, '4749bc22-0540-40d0-ae83-0059fb655e8d', '150'),
+            ('e6c7b025-ff55-4210-8085-088c9cc76b15', 1, '29ad922d-a206-4103-a8b7-1ef547fd9f27', '1'),
+            ('e6c7b025-ff55-4210-8085-088c9cc76b15', 2, 'e69a02f4-0c53-407b-9a12-4b8f6a47e929', '200'),
+            ('e6c7b025-ff55-4210-8085-088c9cc76b15', 3, '2115b997-c556-4fa2-9f5a-a298c6aa1e4f', '1'),
+            ('9a702e63-59bf-4964-ad41-d1b2c926199f', 0, '8eed43f4-aafc-432f-bb9f-a2b6e74f7cff', '150'),
+            ('9a702e63-59bf-4964-ad41-d1b2c926199f', 1, 'e69a02f4-0c53-407b-9a12-4b8f6a47e929', '150'),
+            ('9a702e63-59bf-4964-ad41-d1b2c926199f', 2, '29ad922d-a206-4103-a8b7-1ef547fd9f27', '1');
 
         -- Only dishes whose name is free are seeded, and only what they use is needed.
         DELETE FROM dish_v7 WHERE EXISTS (SELECT 1 FROM dish d WHERE d.name = dish_v7.name COLLATE NOCASE);
