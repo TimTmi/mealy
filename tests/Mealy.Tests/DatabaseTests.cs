@@ -142,9 +142,10 @@ public sealed class DatabaseTests : IDisposable
 
         using var migrated = new Database(_path);
         Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
-        Assert.Equal(24, Scalar<long>(migrated, "SELECT count(*) FROM ingredient")); // 25 - Salt - Soy sauce + salt
+        // v4 skips Salt (name taken) and Soy sauce (tbsp gone); v7 then adds Soy sauce and tbsp back for its dishes.
+        Assert.Equal(25, Scalar<long>(migrated, "SELECT count(*) FROM ingredient"));
         Assert.Equal(saltId.ToString(), Scalar<string>(migrated, "SELECT id FROM ingredient WHERE name = 'Salt' COLLATE NOCASE"));
-        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM ingredient WHERE name = 'Soy sauce'"));
+        Assert.Equal(1, Scalar<long>(migrated, "SELECT count(*) FROM unit WHERE name = 'tbsp'"));
     }
 
     [Fact]
@@ -170,7 +171,7 @@ public sealed class DatabaseTests : IDisposable
             ["green", "Carrot"],
             Names(migrated, $"SELECT color FROM ingredient_category WHERE id = '{ProduceId}' UNION ALL SELECT icon FROM ingredient_category WHERE id = '{ProduceId}'"));
         Assert.Equal(1, Scalar<long>(migrated, $"SELECT color IS NULL AND icon IS NULL FROM ingredient_category WHERE id = '{ownId}'"));
-        Assert.Equal(7, Scalar<long>(migrated, "SELECT count(*) FROM ingredient_category"));
+        Assert.Equal(8, Scalar<long>(migrated, "SELECT count(*) FROM ingredient_category")); // v7 adds Frozen back for Frozen peas
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM dish_category WHERE color IS NULL OR icon IS NULL"));
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM meal_type WHERE color IS NULL OR icon IS NULL"));
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM temp.sqlite_master WHERE name = 'style_v5'"));
@@ -198,33 +199,50 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
-    public void OpeningV6Database_SeedsDishes_SkippingTakenNamesAndMissingReferences()
+    public void OpeningV6Database_SeedsDishes_AddingBackWhatTheyNeed()
     {
         var omeletteId = Guid.NewGuid();
+        var saltId = Guid.NewGuid();
         using (var db = new Database(_path))
         {
-            // Back to v6; the user added their own "omelette", deleted the Soup category and Bacon.
+            // Back to v6. The user added their own "omelette", replaced Salt with their own "salt", and deleted
+            // Bacon, Soy sauce with its unit tbsp, and the Soup category.
             Execute(db, UndoV7);
             Execute(db, $"""
                 INSERT INTO dish VALUES ('{omeletteId}', 'omelette', '{MainId}');
+                DELETE FROM ingredient WHERE name IN ('Salt', 'Bacon', 'Soy sauce');
+                INSERT INTO ingredient VALUES ('{saltId}', 'salt', '{GramId}', '{ProduceId}');
+                DELETE FROM unit WHERE name = 'tbsp';
                 DELETE FROM dish_category WHERE name = 'Soup';
-                DELETE FROM ingredient WHERE name = 'Bacon';
                 PRAGMA user_version = 6;
                 """);
         }
 
         using var migrated = new Database(_path);
         Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
-        Assert.Equal(12, Scalar<long>(migrated, "SELECT count(*) FROM dish")); // 15 - Omelette - 2 soups - Bacon and eggs + own
-        Assert.Equal(omeletteId.ToString(), Scalar<string>(migrated, "SELECT id FROM dish WHERE name = 'Omelette' COLLATE NOCASE"));
+        Assert.Equal(15, Scalar<long>(migrated, "SELECT count(*) FROM dish")); // 14 seeded + the user's omelette
         Assert.Equal(0, Scalar<long>(migrated, $"SELECT count(*) FROM dish_ingredient WHERE dish_id = '{omeletteId}'"));
-        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM dish WHERE name IN ('Bacon and eggs', 'Tomato soup')"));
+        Assert.Equal(75, Scalar<long>(migrated, "SELECT count(*) FROM dish_ingredient")); // 81 - Omelette's 6
+
+        // Found by name: the user's salt, not a second one.
+        Assert.Equal(1, Scalar<long>(migrated, "SELECT count(*) FROM ingredient WHERE name = 'Salt' COLLATE NOCASE"));
+        Assert.Equal(0, Scalar<long>(migrated, $"""
+            SELECT count(*) FROM dish_ingredient
+            WHERE ingredient_id IN (SELECT id FROM ingredient WHERE name = 'Salt' COLLATE NOCASE) AND ingredient_id <> '{saltId}'
+            """));
+
+        // Added back as seeded: Bacon, Soy sauce and its unit, the Soup category with its style.
         Assert.Equal(
-            ["Rice", "Eggs", "Frozen peas", "Carrot", "Onion", "Soy sauce", "Olive oil"],
+            ["Bacon", "Eggs", "Bread"],
             Names(migrated, """
                 SELECT i.name FROM dish_ingredient di JOIN dish d ON d.id = di.dish_id
-                JOIN ingredient i ON i.id = di.ingredient_id WHERE d.name = 'Fried rice' ORDER BY di.position
+                JOIN ingredient i ON i.id = di.ingredient_id WHERE d.name = 'Bacon and eggs' ORDER BY di.position
                 """));
+        Assert.Equal("tbsp", Scalar<string>(migrated, "SELECT u.name FROM ingredient i JOIN unit u ON u.id = i.unit_id WHERE i.name = 'Soy sauce'"));
+        Assert.Equal(
+            ["Soup", "yellow", "Soup"],
+            Names(migrated, "SELECT c.name FROM dish_category c WHERE name = 'Soup' UNION ALL SELECT color FROM dish_category WHERE name = 'Soup' UNION ALL SELECT icon FROM dish_category WHERE name = 'Soup'"));
+        Assert.Equal(2, Scalar<long>(migrated, "SELECT count(*) FROM dish d JOIN dish_category c ON c.id = d.category_id WHERE c.name = 'Soup'"));
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM temp.sqlite_master WHERE name LIKE '%_v7'"));
     }
 
