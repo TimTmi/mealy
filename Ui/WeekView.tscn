@@ -45,6 +45,15 @@ tooltip_text = "Next week"
 theme_type_variation = &"IconButton"
 icon = ExtResource("4_next")
 
+[node name="Shopping" type="Button" parent="Layout" unique_id=1617758470]
+layout_mode = 2
+size_flags_horizontal = 4
+tooltip_text = "Coming soon"
+disabled = true
+theme_type_variation = &"Chip"
+text = "Shopping list for this week"
+icon = ExtResource("5_shopping")
+
 [node name="NoDishes" type="FlowContainer" parent="Layout" unique_id=95937251]
 unique_name_in_owner = true
 visible = false
@@ -86,12 +95,3 @@ theme_type_variation = &"TileGrid"
 script = ExtResource("7_grid")
 MinTileWidth = 180.0
 MaxColumns = 4
-
-[node name="Shopping" type="Button" parent="Layout/Scroll/Center" unique_id=1617758470]
-layout_mode = 2
-size_flags_horizontal = 4
-tooltip_text = "Coming soon"
-disabled = true
-theme_type_variation = &"Chip"
-text = "Shopping list for this week"
-icon = ExtResource("5_shopping")
