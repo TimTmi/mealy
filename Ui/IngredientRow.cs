@@ -28,7 +28,7 @@ public partial class IngredientRow : InlineRow
     public event Action<IngredientDraft>? Submitted;
     public event Action<IngredientDraft>? DraftChanged;
 
-    protected override LineEdit NameField => _nameEdit;
+    protected override LineEdit? NameField => _nameEdit;
 
     public override void _Ready()
     {
@@ -46,7 +46,7 @@ public partial class IngredientRow : InlineRow
         _unit.ItemSelected += _ => DraftChanged?.Invoke(Draft());
         _category.ItemSelected += _ =>
         {
-            ShowStyle(_categories.FirstOrDefault(c => c.Id == Picked(_category, _categoryIds)), icon: false);
+            ShowStyle(_categories.FirstOrDefault(c => c.Id == Picker.Picked(_category, _categoryIds)), icon: false);
             DraftChanged?.Invoke(Draft());
         };
     }
@@ -75,8 +75,8 @@ public partial class IngredientRow : InlineRow
         _nameEdit.PlaceholderText = placeholder;
         _nameEdit.Text = draft.Name;
         _nameEdit.CaretColumn = draft.Name.Length;
-        _unitIds = Fill(_unit, units.Select(u => (u.Id, u.Name)), draft.UnitId, "Unit");
-        _categoryIds = Fill(_category, categories.Select(c => (c.Id, c.Name)), draft.CategoryId, "Category");
+        _unitIds = Picker.Fill(_unit, units.Select(u => (u.Id, u.Name)), draft.UnitId, "Unit");
+        _categoryIds = Picker.Fill(_category, categories.Select(c => (c.Id, c.Name)), draft.CategoryId, "Category");
         _categories = categories;
         ShowStyle(categories.FirstOrDefault(c => c.Id == draft.CategoryId), icon: false);
     }
@@ -95,27 +95,5 @@ public partial class IngredientRow : InlineRow
         _fields.Visible = editing;
     }
 
-    private IngredientDraft Draft() => new(_nameEdit.Text, Picked(_unit, _unitIds), Picked(_category, _categoryIds));
-
-    private static Guid? Picked(OptionButton picker, List<Guid> ids) =>
-        picker.Selected >= 0 ? ids[picker.Selected] : null;
-
-    // Shows the placeholder while nothing is picked, e.g. a new ingredient or a deleted unit.
-    private static List<Guid> Fill(
-        OptionButton picker, IEnumerable<(Guid Id, string Name)> options, Guid? selected, string placeholder)
-    {
-        picker.Clear();
-        var ids = new List<Guid>();
-        foreach (var (id, name) in options)
-        {
-            picker.AddItem(name);
-            ids.Add(id);
-        }
-
-        picker.Selected = selected is { } s ? ids.IndexOf(s) : -1;
-        if (picker.Selected < 0)
-            picker.Text = placeholder;
-        picker.TooltipText = placeholder;
-        return ids;
-    }
+    private IngredientDraft Draft() => new(_nameEdit.Text, Picker.Picked(_unit, _unitIds), Picker.Picked(_category, _categoryIds));
 }
