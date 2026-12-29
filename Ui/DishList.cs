@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using mealy.Dishes;
+using mealy.Repositories;
+
+namespace mealy.Ui;
+
+/// <summary>
+/// Dishes card: search, category filter and sort come from outside. Deletes inline; adding and editing are asked
+/// of the dish editor (D16).
+/// </summary>
+public partial class DishList : PanelContainer
+{
+    private static readonly PackedScene RowScene = GD.Load<PackedScene>("res://Ui/DishRow.tscn");
+
+    private Button _add = null!;
+    private Label _notice = null!;
+    private Label _error = null!;
+    private Label _empty = null!;
+    private InlineRows<DishRow> _rows = null!;
+
+    private IReadOnlyList<Dish> _items = [];
+    private string _search = "";
+    private Guid? _categoryFilter;
+    private bool _sortByCategory;
+
+    public event Action? AddRequested;
+    public event Action<Guid>? EditRequested;
+
+    private App App => (App)GetTree().CurrentScene;
+
+    public override void _Ready()
+    {
+        _add = GetNode<Button>("Layout/Header/Add");
+        _add.Pressed += () => AddRequested?.Invoke();
+        GetNode<Button>("Layout/Header/Sort").Toggled += byCategory =>
+        {
+            _sortByCategory = byCategory;
+            _rows.QueueRender();
+        };
+        _notice = GetNode<Label>("Layout/Notice");
+        _error = GetNode<Label>("Layout/Error");
+        _empty = GetNode<Label>("Layout/Empty");
+        _rows = new InlineRows<DishRow>(
+            GetNode<Container>("Layout/Scroll/Rows"), _add, RowScene,
+            ids: () => Ordered().Select(d => d.Id),
+            matches: Matches,
+            wire: Wire,
+            show: ShowRow,
+            modeChanged: () => SetError(""),
+            rowsChanged: UpdateEmpty);
+    }
+
+    public string Search
+    {
+        set
+        {
+            _search = value;
+            _rows.QueueRender();
+        }
+    }
+
+    public Guid? CategoryFilter
+    {
+        set
+        {
+            _categoryFilter = value;
+            _rows.QueueRender();
+        }
+    }
+
+    /// <summary>Reloads the dishes (their ingredients and categories may have changed elsewhere).</summary>
+    public void Reload(bool canAdd)
+    {
+        _add.Disabled = !canAdd;
+        _notice.Visible = !canAdd;
+        _items = App.Dishes.GetAll();
+        SetError("");
+        _rows.QueueRender();
+    }
+
+    /// <summary>Back from the editor: focuses the dish it edited, or Add.</summary>
+    public void FocusAfterEditor(Guid? dish)
+    {
+        if (dish is { } id && Find(id) != null)
+            _rows.Finish(focus: id);
+        else
+            _add.GrabFocus();
+    }
+
+    /// <summary>After the editor saved <paramref name="dish"/>: reloads and focuses it.</summary>
+    public void ShowSaved(Guid dish)
+    {
+        _items = App.Dishes.GetAll();
+        SetError("");
+        _rows.Finish(focus: dish);
+    }
+
+    private void Wire(DishRow row, Guid? id)
+    {
+        if (id is not { } itemId)
+            return;
+        row.EditRequested += () => EditRequested?.Invoke(itemId);
+        row.DeleteConfirmed += ConfirmDelete;
+    }
+
+    private void ConfirmDelete()
+    {
+        var name = Find(_rows.Target)?.Name ?? "";
+        try
+        {
+            App.Dishes.Delete(_rows.Target);
+        }
+        catch (EntityInUseException)
+        {
+            _rows.ChangeMode(InlineMode.View);
+            SetError($"Can't delete “{name}”: some meal plans still use it.");
+            return;
+        }
+
+        _items = App.Dishes.GetAll();
+        SetError("");
+        _rows.Finish();
+    }
+
+    private void SetError(string text)
+    {
+        _error.Text = text;
+        _error.Visible = text.Length > 0;
+    }
+
+    private Dish? Find(Guid id) => _items.FirstOrDefault(d => d.Id == id);
+
+    // The repository orders by name; a stable sort by category keeps names in order within one.
+    private IEnumerable<Dish> Ordered() =>
+        _sortByCategory ? _items.OrderBy(d => d.Category.Name, StringComparer.CurrentCultureIgnoreCase) : _items;
+
+    // The search matches the dish's name or any of its ingredients' (D16).
+    private bool Matches(Guid id)
+    {
+        if (Find(id) is not { } dish || (_categoryFilter != null && dish.Category.Id != _categoryFilter))
+            return false;
+        var search = _search.Trim();
+        return dish.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+            || dish.Ingredients.Any(i => i.Ingredient.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private void ShowRow(DishRow row, Guid? id)
+    {
+        var dish = Find(id!.Value)!;
+        if (dish.Id == _rows.Target && _rows.Mode == InlineMode.ConfirmingDelete)
+            row.ShowDeleteConfirm(dish);
+        else
+            row.ShowItem(dish);
+    }
+
+    private void UpdateEmpty()
+    {
+        _empty.Text = _items.Count == 0 ? "No dishes yet." : "No matches.";
+        _empty.Visible = _rows.IsEmpty;
+    }
+}

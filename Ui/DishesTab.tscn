@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://iwvhuk1u0adw"]
+
+[ext_resource type="Script" uid="uid://y7a7vegs3uv8" path="res://Ui/DishesTab.cs" id="1_tab"]
+[ext_resource type="PackedScene" uid="uid://baupm81pt4orv" path="res://Ui/DishList.tscn" id="2_list"]
+[ext_resource type="PackedScene" uid="uid://b54nnxjl8q25y" path="res://Ui/DishEditor.tscn" id="3_editor"]
+[ext_resource type="Texture2D" uid="uid://cg3sj4pr4s5mp" path="res://Icons/Search.svg" id="4_search"]
+
+[node name="Dishes" type="VBoxContainer" unique_id=202816670]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Page"
+script = ExtResource("1_tab")
+
+[node name="Search" type="LineEdit" parent="." unique_id=139480025]
+layout_mode = 2
+placeholder_text = "Search dishes or ingredients"
+clear_button_enabled = true
+right_icon = ExtResource("4_search")
+
+[node name="Categories" type="FlowContainer" parent="." unique_id=968929750]
+layout_mode = 2
+theme_type_variation = &"ChipFlow"
+
+[node name="List" parent="." unique_id=1525083314 instance=ExtResource("2_list")]
+layout_mode = 2
+
+[node name="Editor" parent="." unique_id=2144197878 instance=ExtResource("3_editor")]
+visible = false
+layout_mode = 2
