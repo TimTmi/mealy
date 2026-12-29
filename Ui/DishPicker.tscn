@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://3j3bv5rf5rhi"]
+
+[ext_resource type="Script" uid="uid://dc2kyk3pmitou" path="res://Ui/DishPicker.cs" id="1_picker"]
+[ext_resource type="Texture2D" uid="uid://c4r0wtr5fdq13" path="res://Icons/Utensils.svg" id="2_title"]
+[ext_resource type="Texture2D" uid="uid://b2tejggskpmp8" path="res://Icons/Check.svg" id="3_done"]
+[ext_resource type="PackedScene" uid="uid://iwvhuk1u0adw" path="res://Ui/DishesTab.tscn" id="4_dishes"]
+
+[node name="DishPicker" type="VBoxContainer" unique_id=1228275624]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"Page"
+script = ExtResource("1_picker")
+
+[node name="Header" type="HBoxContainer" parent="." unique_id=1824803212]
+layout_mode = 2
+
+[node name="Title" type="Button" parent="Header" unique_id=888012434]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"CardTitle"
+icon = ExtResource("2_title")
+alignment = 0
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Done" type="Button" parent="Header" unique_id=2047404650]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Done"
+theme_type_variation = &"IconButton"
+icon = ExtResource("3_done")
+
+[node name="Summary" type="Label" parent="." unique_id=1257813702]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
+
+[node name="Dishes" parent="." unique_id=474725840 instance=ExtResource("4_dishes")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+Picking = true

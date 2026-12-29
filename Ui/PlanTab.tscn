@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://tuyiofqo67fh"]
+
+[ext_resource type="Script" uid="uid://dhhdv3ohks67w" path="res://Ui/PlanTab.cs" id="1_plan"]
+[ext_resource type="PackedScene" uid="uid://bl88serbkdypj" path="res://Ui/WeekView.tscn" id="2_week"]
+[ext_resource type="PackedScene" uid="uid://bx4nyunhrl34n" path="res://Ui/DayEditor.tscn" id="3_editor"]
+[ext_resource type="PackedScene" uid="uid://3j3bv5rf5rhi" path="res://Ui/DishPicker.tscn" id="4_picker"]
+
+[node name="Plan" type="VBoxContainer" unique_id=1022605976]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Page"
+script = ExtResource("1_plan")
+
+[node name="Week" parent="." unique_id=1914569916 instance=ExtResource("2_week")]
+layout_mode = 2
+
+[node name="Editor" parent="." unique_id=980622037 instance=ExtResource("3_editor")]
+visible = false
+layout_mode = 2
+
+[node name="Picker" parent="." unique_id=756116840 instance=ExtResource("4_picker")]
+visible = false
+layout_mode = 2

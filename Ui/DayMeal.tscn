@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://dhkdwtee4gbp3"]
+
+[ext_resource type="Script" uid="uid://dylyls0juuhwv" path="res://Ui/DayMeal.cs" id="1_meal"]
+
+[node name="DayMeal" type="HBoxContainer" unique_id=1392017696]
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("1_meal")
+
+[node name="Icon" type="TextureRect" parent="." unique_id=1800437127]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="." unique_id=450262070]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Type" type="Label" parent="Text" unique_id=973075424]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Dishes" type="Label" parent="Text" unique_id=303524600]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3

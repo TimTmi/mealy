@@ -1,0 +1,96 @@
+[gd_scene format=3 uid="uid://bl88serbkdypj"]
+
+[ext_resource type="Script" uid="uid://c0g78blrhlfvc" path="res://Ui/WeekView.cs" id="1_week"]
+[ext_resource type="Texture2D" uid="uid://unxobciri3lo" path="res://Icons/Calendar.svg" id="2_title"]
+[ext_resource type="Texture2D" uid="uid://cvxvwxqva2h5t" path="res://Icons/ChevronLeft.svg" id="3_previous"]
+[ext_resource type="Texture2D" uid="uid://coklsu78yyauu" path="res://Icons/ChevronRight.svg" id="4_next"]
+[ext_resource type="Texture2D" uid="uid://8e0eil3jre8d" path="res://Icons/ShoppingCart.svg" id="5_shopping"]
+[ext_resource type="Texture2D" uid="uid://q3kjt31jax47" path="res://Icons/Dish.svg" id="6_dishes"]
+[ext_resource type="Script" uid="uid://caijj22xp8tbf" path="res://Ui/TileGrid.cs" id="7_grid"]
+
+[node name="WeekView" type="PanelContainer" unique_id=1582069718]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+script = ExtResource("1_week")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=658475877]
+layout_mode = 2
+theme_type_variation = &"CardLayout"
+
+[node name="Title" type="Button" parent="Layout" unique_id=577313884]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"CardTitle"
+icon = ExtResource("2_title")
+alignment = 0
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Controls" type="FlowContainer" parent="Layout" unique_id=1081145054]
+layout_mode = 2
+theme_type_variation = &"ChipFlow"
+
+[node name="Previous" type="Button" parent="Layout/Controls" unique_id=552624933]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Previous week"
+theme_type_variation = &"IconButton"
+icon = ExtResource("3_previous")
+
+[node name="Today" type="Button" parent="Layout/Controls" unique_id=933339253]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Go to this week"
+theme_type_variation = &"Chip"
+text = "Today"
+
+[node name="Next" type="Button" parent="Layout/Controls" unique_id=2129629917]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Next week"
+theme_type_variation = &"IconButton"
+icon = ExtResource("4_next")
+
+[node name="Shopping" type="Button" parent="Layout/Controls" unique_id=1617758470]
+layout_mode = 2
+tooltip_text = "Coming soon"
+disabled = true
+theme_type_variation = &"Chip"
+text = "Shopping list for this week"
+icon = ExtResource("5_shopping")
+
+[node name="NoDishes" type="FlowContainer" parent="Layout" unique_id=95937251]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ChipFlow"
+
+[node name="Text" type="Label" parent="Layout/NoDishes" unique_id=1495234465]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "Add some dishes to start planning."
+
+[node name="GoToDishes" type="Button" parent="Layout/NoDishes" unique_id=1510026882]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Chip"
+text = "Go to Dishes"
+icon = ExtResource("6_dishes")
+
+[node name="Scroll" type="ScrollContainer" parent="Layout" unique_id=865694863]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Days" type="GridContainer" parent="Layout/Scroll" unique_id=174614817]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TileGrid"
+script = ExtResource("7_grid")

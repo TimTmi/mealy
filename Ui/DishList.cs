@@ -9,7 +9,8 @@ namespace mealy.Ui;
 
 /// <summary>
 /// Dishes card: search, category filter and sort come from outside. Deletes inline; adding and editing are asked
-/// of the dish editor (D16).
+/// of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18) a tile click raises
+/// <see cref="Picked"/> and nothing is added, edited or deleted.
 /// </summary>
 public partial class DishList : PanelContainer
 {
@@ -25,9 +26,11 @@ public partial class DishList : PanelContainer
     private string _search = "";
     private Guid? _categoryFilter;
     private bool _sortByCategory;
+    private bool _picking;
 
     public event Action? AddRequested;
     public event Action<Guid>? EditRequested;
+    public event Action<Guid>? Picked;
 
     private App App => (App)GetTree().CurrentScene;
 
@@ -53,6 +56,16 @@ public partial class DishList : PanelContainer
             rowsChanged: UpdateEmpty);
     }
 
+    public bool Picking
+    {
+        set
+        {
+            _picking = value;
+            _add.Visible = !value;
+            _rows.QueueRender();
+        }
+    }
+
     public string Search
     {
         set
@@ -75,7 +88,7 @@ public partial class DishList : PanelContainer
     public void Reload(bool canAdd)
     {
         _add.Disabled = !canAdd;
-        _notice.Visible = !canAdd;
+        _notice.Visible = !canAdd && !_picking;
         _items = App.Dishes.GetAll();
         SetError("");
         _rows.QueueRender();
@@ -102,6 +115,14 @@ public partial class DishList : PanelContainer
     {
         if (id is not { } itemId)
             return;
+        if (_picking)
+        {
+            row.Picking = true;
+            row.TooltipText = "Add to the meal";
+            row.Picked += () => Picked?.Invoke(itemId);
+            return;
+        }
+
         row.EditRequested += () => EditRequested?.Invoke(itemId);
         row.DeleteConfirmed += ConfirmDelete;
     }
