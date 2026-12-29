@@ -13,8 +13,8 @@ public static class PlanDates
     /// <summary>The Monday of the week <paramref name="date"/> is in.</summary>
     public static DateOnly WeekStart(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
 
-    /// <summary>"Mon 28 Dec".</summary>
-    public static string Day(DateOnly date) => date.ToString("ddd d MMM", English);
+    /// <summary>"Wed 30/12/2026".</summary>
+    public static string Day(DateOnly date) => date.ToString("ddd dd/MM/yyyy", English);
 
     /// <summary>"Wed".</summary>
     public static string Weekday(DateOnly date) => date.ToString("ddd", English);
