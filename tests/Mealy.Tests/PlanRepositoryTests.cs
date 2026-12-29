@@ -50,6 +50,26 @@ public sealed class PlanRepositoryTests : RepositoryTestBase
         Assert.Equal(2, Count("meal_dish"));
     }
 
+    // The day editor re-saves a day with the meals it loaded, keeping their ids, as dishes are added,
+    // marked leftover or removed.
+    [Fact]
+    public void Upsert_Existing_KeepingMealIds_SavesTheEditedDishes()
+    {
+        var salad = SaveDish("Salad");
+        var soup = SaveDish("Soup");
+        var dinner = new Meal(Guid.NewGuid(), Dinner, [new MealDish(soup), new MealDish(salad)]);
+        var plan = new Plan(Guid.NewGuid(), Today, [dinner]);
+        Plans.Upsert(plan);
+
+        var edited = new Meal(dinner.Id, Dinner, [new MealDish(soup, isLeftover: true), new MealDish(soup)]);
+        Plans.Upsert(new Plan(plan.Id, Today, [edited]));
+
+        var meal = Assert.Single(Plans.GetById(plan.Id)!.Meals);
+        Assert.Equal(dinner.Id, meal.Id);
+        Assert.Equal([("Soup", true), ("Soup", false)], meal.Dishes.Select(d => (d.Dish.Name, d.IsLeftover)));
+        Assert.Equal(2, Count("meal_dish"));
+    }
+
     [Fact]
     public void Upsert_SecondPlanForSameDate_Throws()
     {
