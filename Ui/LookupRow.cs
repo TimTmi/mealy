@@ -19,7 +19,7 @@ public partial class LookupRow : InlineRow
     public event Action<LookupDraft>? Submitted;
     public event Action<LookupDraft>? DraftChanged;
 
-    protected override LineEdit NameField => _editor;
+    protected override LineEdit? NameField => _editor;
 
     public override void _Ready()
     {

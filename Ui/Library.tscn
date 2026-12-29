@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://Ui/ListsTab.tscn" id="1_lists"]
 [ext_resource type="PackedScene" uid="uid://cppmailjionmk" path="res://Ui/IngredientsTab.tscn" id="2_ingredients"]
+[ext_resource type="PackedScene" uid="uid://iwvhuk1u0adw" path="res://Ui/DishesTab.tscn" id="3_dishes"]
 
 [node name="Library" type="TabContainer" unique_id=1295946817]
 anchors_preset = 15
@@ -12,12 +13,8 @@ grow_vertical = 2
 theme_type_variation = &"LibraryTabs"
 current_tab = 0
 
-[node name="Dishes" type="Label" parent="." unique_id=1189859608]
+[node name="Dishes" parent="." unique_id=1189859608 instance=ExtResource("3_dishes")]
 layout_mode = 2
-text = "Dishes (next)"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
 metadata/_tab_index = 0
 
 [node name="Ingredients" parent="." unique_id=1143008486 instance=ExtResource("2_ingredients")]

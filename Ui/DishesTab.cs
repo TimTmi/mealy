@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using mealy.Dishes;
+
+namespace mealy.Ui;
+
+/// <summary>
+/// Search box and category chips over the dishes card; Add and Edit swap the card for the dish editor (D16).
+/// Reloads whenever it becomes visible.
+/// </summary>
+public partial class DishesTab : VBoxContainer
+{
+    private LineEdit _search = null!;
+    private FlowContainer _chips = null!;
+    private DishList _list = null!;
+    private DishEditor _editor = null!;
+    private IReadOnlyList<DishCategory> _categories = [];
+    private Guid? _category;
+
+    private App App => (App)GetTree().CurrentScene;
+
+    public override void _Ready()
+    {
+        _search = GetNode<LineEdit>("Search");
+        _chips = GetNode<FlowContainer>("Categories");
+        _list = GetNode<DishList>("List");
+        _editor = GetNode<DishEditor>("Editor");
+        _search.TextChanged += text => _list.Search = text;
+        _list.AddRequested += () => OpenEditor(null);
+        _list.EditRequested += id => OpenEditor(id);
+        _editor.Closed += CloseEditor;
+
+        // Also fires when an ancestor (the Dishes screen, the tab) is shown or hidden.
+        VisibilityChanged += () =>
+        {
+            if (IsVisibleInTree())
+                Reload();
+        };
+        if (IsVisibleInTree())
+            Reload();
+    }
+
+    private void Reload()
+    {
+        _categories = App.DishCategories.GetAll();
+        if (_categories.All(c => c.Id != _category))
+            _category = null;
+
+        foreach (var child in _chips.GetChildren())
+        {
+            _chips.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        var group = new ButtonGroup();
+        AddChip("All", null, null, group);
+        foreach (var category in _categories)
+            AddChip(category.Name, category.Id, LookupStyle.IconOf(category.Icon), group);
+
+        _list.CategoryFilter = _category;
+        _list.Reload(canAdd: _categories.Count > 0);
+        if (_editor.Visible)
+            _editor.Refresh(_categories, App.Ingredients.GetAll());
+    }
+
+    private void OpenEditor(Guid? id)
+    {
+        var dish = id is { } dishId ? App.Dishes.GetById(dishId) : null;
+        if (id != null && dish == null)
+        {
+            Reload(); // deleted meanwhile
+            return;
+        }
+
+        _editor.Open(dish, _category, _categories, App.Ingredients.GetAll());
+        ShowEditor(true);
+    }
+
+    private void CloseEditor(Guid? dish, bool saved)
+    {
+        ShowEditor(false);
+        if (saved)
+            _list.ShowSaved(dish!.Value);
+        else
+            _list.FocusAfterEditor(dish);
+    }
+
+    private void ShowEditor(bool editing)
+    {
+        _search.Visible = _chips.Visible = _list.Visible = !editing;
+        _editor.Visible = editing;
+    }
+
+    private void AddChip(string text, Guid? category, Texture2D? icon, ButtonGroup group)
+    {
+        var chip = new Button
+        {
+            Text = text,
+            Icon = icon,
+            ToggleMode = true,
+            ButtonGroup = group,
+            ButtonPressed = category == _category,
+            ThemeTypeVariation = "Chip",
+        };
+        chip.Toggled += pressed =>
+        {
+            if (!pressed)
+                return;
+            _category = category;
+            _list.CategoryFilter = category;
+        };
+        _chips.AddChild(chip);
+    }
+}

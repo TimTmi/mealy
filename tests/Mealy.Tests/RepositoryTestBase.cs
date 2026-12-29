@@ -7,7 +7,7 @@ namespace mealy.Tests;
 
 /// <summary>
 /// Fresh in-memory database per test, with every repository wired the way the app will. Seeded lookups stay;
-/// seeded ingredients are removed so tests control which ingredients exist and which lookups are in use.
+/// seeded dishes and ingredients are removed so tests control which ingredients exist and which lookups are in use.
 /// </summary>
 public abstract class RepositoryTestBase : IDisposable
 {
@@ -38,7 +38,7 @@ public abstract class RepositoryTestBase : IDisposable
         Plans = new PlanRepository(Db, MealTypes, Dishes);
 
         using var command = Db.Connection.CreateCommand();
-        command.CommandText = "DELETE FROM ingredient";
+        command.CommandText = "DELETE FROM dish; DELETE FROM ingredient";
         command.ExecuteNonQuery();
     }
 

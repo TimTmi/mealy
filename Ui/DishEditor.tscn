@@ -1,0 +1,104 @@
+[gd_scene format=3 uid="uid://b54nnxjl8q25y"]
+
+[ext_resource type="Script" uid="uid://b1m4a7a4egc63" path="res://Ui/DishEditor.cs" id="1_editor"]
+[ext_resource type="Texture2D" uid="uid://q3kjt31jax47" path="res://Icons/Dish.svg" id="2_title"]
+[ext_resource type="Texture2D" uid="uid://b2tejggskpmp8" path="res://Icons/Check.svg" id="3_save"]
+[ext_resource type="Texture2D" uid="uid://cenlw8kcy8j7i" path="res://Icons/X.svg" id="4_cancel"]
+[ext_resource type="Texture2D" uid="uid://dshjgirqkeoe2" path="res://Icons/Plus.svg" id="5_add"]
+
+[node name="DishEditor" type="PanelContainer" unique_id=1028361444]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+script = ExtResource("1_editor")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1729360276]
+layout_mode = 2
+theme_type_variation = &"CardLayout"
+
+[node name="Header" type="HBoxContainer" parent="Layout" unique_id=616752548]
+layout_mode = 2
+
+[node name="Title" type="Button" parent="Layout/Header" unique_id=1938537503]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"CardTitle"
+text = "New dish"
+icon = ExtResource("2_title")
+alignment = 0
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Save" type="Button" parent="Layout/Header" unique_id=1009856573]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Save"
+theme_type_variation = &"IconButton"
+icon = ExtResource("3_save")
+
+[node name="Cancel" type="Button" parent="Layout/Header" unique_id=497429131]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Cancel"
+theme_type_variation = &"IconButton"
+icon = ExtResource("4_cancel")
+
+[node name="Error" type="Label" parent="Layout" unique_id=126841607]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Layout" unique_id=1458221232]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Layout/Scroll" unique_id=714560413]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardLayout"
+
+[node name="Top" type="BoxContainer" parent="Layout/Scroll/Body" unique_id=1205503590]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Name" type="LineEdit" parent="Layout/Scroll/Body/Top" unique_id=624711079]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+placeholder_text = "Dish name"
+max_length = 100
+select_all_on_focus = true
+
+[node name="Category" type="OptionButton" parent="Layout/Scroll/Body/Top" unique_id=1146242580]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+fit_to_longest_item = false
+
+[node name="Ingredients" type="Label" parent="Layout/Scroll/Body" unique_id=1220550369]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Ingredients"
+
+[node name="Lines" type="VBoxContainer" parent="Layout/Scroll/Body" unique_id=198115249]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AddLine" type="MenuButton" parent="Layout/Scroll/Body" unique_id=1114651386]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 2
+theme_type_variation = &"Chip"
+flat = false
+text = "Add ingredients"
+icon = ExtResource("5_add")

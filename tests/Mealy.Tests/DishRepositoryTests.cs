@@ -24,6 +24,24 @@ public sealed class DishRepositoryTests : RepositoryTestBase
     }
 
     [Fact]
+    public void Upsert_DuplicateNameIgnoringCase_Throws()
+    {
+        SaveDish("Salad");
+
+        Assert.Throws<DuplicateEntityException>(() => SaveDish("SALAD"));
+    }
+
+    [Fact]
+    public void Upsert_RenamingOnlyCase_Succeeds()
+    {
+        var dish = SaveDish("salad");
+
+        Dishes.Upsert(new Dish(dish.Id, "Salad", [], Main));
+
+        Assert.Equal("Salad", Dishes.GetById(dish.Id)!.Name);
+    }
+
+    [Fact]
     public void Amounts_RoundTrip_UnderCommaDecimalCulture()
     {
         var previous = CultureInfo.CurrentCulture;

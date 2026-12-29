@@ -6,6 +6,8 @@ namespace mealy.Ui;
 /// <summary>
 /// A list item, drawn as a tile, that shows an item, edits it in place, or confirms its deletion. Expects
 /// buttons with unique names %Edit, %Delete, %Confirm and %Cancel; subclasses own the item and editor content.
+/// A row edited elsewhere (e.g. a dish, in its own editor) has no <see cref="NameField"/> and only raises
+/// <see cref="EditRequested"/>.
 /// The tile starts collapsed: Edit and Delete (and whatever a subclass shows in <see cref="ShowExpanded"/>)
 /// stay hidden until the tile is clicked (or focused and activated); again collapses it, as does clicking
 /// outside the tile or moving focus out of it.
@@ -27,10 +29,11 @@ public abstract partial class InlineRow : PanelContainer
     private bool _expanded;
     private Control? _returnFocus;
 
-    /// <summary>The editor's name field: focused on edit, Enter saves, Escape cancels.</summary>
-    protected abstract LineEdit NameField { get; }
+    /// <summary>The inline editor's name field: focused on edit, Enter saves, Escape cancels. None if edited elsewhere.</summary>
+    protected virtual LineEdit? NameField => null;
 
-    protected abstract void Submit();
+    /// <summary>Saves the inline editor; only called while editing in place.</summary>
+    protected virtual void Submit() { }
 
     public override void _Ready()
     {
@@ -53,14 +56,17 @@ public abstract partial class InlineRow : PanelContainer
             else
                 DeleteConfirmed?.Invoke();
         };
-        NameField.TextSubmitted += _ => Submit();
-        NameField.GuiInput += e =>
+        if (NameField is { } nameField)
         {
-            if (!e.IsActionPressed("ui_cancel"))
-                return;
-            NameField.AcceptEvent();
-            Cancelled?.Invoke();
-        };
+            nameField.TextSubmitted += _ => Submit();
+            nameField.GuiInput += e =>
+            {
+                if (!e.IsActionPressed("ui_cancel"))
+                    return;
+                nameField.AcceptEvent();
+                Cancelled?.Invoke();
+            };
+        }
         ShowButtons();
     }
 
@@ -122,10 +128,10 @@ public abstract partial class InlineRow : PanelContainer
     /// <summary>Focuses the editor, the cancel button, or the button that started the last action.</summary>
     public void TakeFocus()
     {
-        if (_editing)
+        if (_editing && NameField is { } nameField)
         {
-            NameField.GrabFocus();
-            NameField.Edit();
+            nameField.GrabFocus();
+            nameField.Edit();
         }
         else if (_confirming)
             _cancel.GrabFocus();

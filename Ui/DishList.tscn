@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://baupm81pt4orv"]
+
+[ext_resource type="Script" uid="uid://dwfljrft7ikqm" path="res://Ui/DishList.cs" id="1_list"]
+[ext_resource type="Texture2D" uid="uid://q3kjt31jax47" path="res://Icons/Dish.svg" id="2_title"]
+[ext_resource type="Texture2D" uid="uid://gjpcego602mw" path="res://Icons/ArrowDownWideNarrow.svg" id="3_sort"]
+[ext_resource type="Texture2D" uid="uid://dshjgirqkeoe2" path="res://Icons/Plus.svg" id="4_add"]
+[ext_resource type="Script" uid="uid://caijj22xp8tbf" path="res://Ui/TileGrid.cs" id="9_grid"]
+
+[node name="DishList" type="PanelContainer" unique_id=1548532241]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+script = ExtResource("1_list")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1231939455]
+layout_mode = 2
+theme_type_variation = &"CardLayout"
+
+[node name="Header" type="HBoxContainer" parent="Layout" unique_id=411692922]
+layout_mode = 2
+
+[node name="Title" type="Button" parent="Layout/Header" unique_id=425939392]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"CardTitle"
+text = "Dishes"
+icon = ExtResource("2_title")
+alignment = 0
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Sort" type="Button" parent="Layout/Header" unique_id=2057305877]
+layout_mode = 2
+tooltip_text = "Sort by category, then name"
+theme_type_variation = &"Chip"
+toggle_mode = true
+text = "By category"
+icon = ExtResource("3_sort")
+
+[node name="Add" type="Button" parent="Layout/Header" unique_id=1444955756]
+layout_mode = 2
+tooltip_text = "Add"
+theme_type_variation = &"IconButton"
+icon = ExtResource("4_add")
+
+[node name="Notice" type="Label" parent="Layout" unique_id=1398768600]
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "To add dishes, first add a dish category in the Lists tab."
+autowrap_mode = 3
+
+[node name="Error" type="Label" parent="Layout" unique_id=2084410702]
+visible = false
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+autowrap_mode = 3
+
+[node name="Empty" type="Label" parent="Layout" unique_id=1956461680]
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Scroll" type="ScrollContainer" parent="Layout" unique_id=831613879]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="GridContainer" parent="Layout/Scroll" unique_id=1994543973]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TileGrid"
+script = ExtResource("9_grid")
+MinTileWidth = 300.0
