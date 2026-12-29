@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://c2yjh8wuabsnn"]
+
+[ext_resource type="Script" uid="uid://cm06lvl7f2cw5" path="res://Ui/MealEditor.cs" id="1_meal"]
+[ext_resource type="Texture2D" uid="uid://bsd7wxg3pqkmn" path="res://Icons/Trash.svg" id="2_remove"]
+[ext_resource type="Texture2D" uid="uid://dshjgirqkeoe2" path="res://Icons/Plus.svg" id="3_add"]
+
+[node name="MealEditor" type="PanelContainer" unique_id=590833635]
+size_flags_horizontal = 3
+theme_type_variation = &"Tile"
+script = ExtResource("1_meal")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=999871586]
+layout_mode = 2
+theme_type_variation = &"CardLayout"
+
+[node name="Header" type="HBoxContainer" parent="Layout" unique_id=1356117005]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Layout/Header" unique_id=1830902454]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 5
+
+[node name="Type" type="Label" parent="Layout/Header" unique_id=1567045616]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MealTitle"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Remove" type="Button" parent="Layout/Header" unique_id=289349514]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Remove meal"
+theme_type_variation = &"IconButton"
+icon = ExtResource("2_remove")
+
+[node name="Divider" type="HSeparator" parent="Layout" unique_id=8809228]
+layout_mode = 2
+theme_type_variation = &"TileDivider"
+
+[node name="Lines" type="VBoxContainer" parent="Layout" unique_id=213925946]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Empty" type="Label" parent="Layout" unique_id=1688340937]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "No dishes yet. A meal without dishes isn't saved."
+autowrap_mode = 3
+
+[node name="AddDishes" type="Button" parent="Layout" unique_id=964987290]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Chip"
+text = "Add dishes"
+icon = ExtResource("3_add")

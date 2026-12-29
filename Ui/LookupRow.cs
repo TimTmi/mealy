@@ -5,7 +5,8 @@ namespace mealy.Ui;
 
 /// <summary>
 /// Lookup tile: one name, renamed in place. A styled lookup (D14) is also tinted in its colour, shows its icon,
-/// and edits both; the tile previews the colour while editing.
+/// and edits both; the tile previews the colour while editing. A row of an ordered list (meal types, D18) also
+/// shows Up and Down while expanded.
 /// </summary>
 public partial class LookupRow : InlineRow
 {
@@ -14,10 +15,18 @@ public partial class LookupRow : InlineRow
     private Control _fields = null!;
     private LineEdit _editor = null!;
     private StylePicker _style = null!;
+    private Button _up = null!;
+    private Button _down = null!;
     private bool _styled;
 
     public event Action<LookupDraft>? Submitted;
     public event Action<LookupDraft>? DraftChanged;
+
+    /// <summary>Asks to move the item one place: -1 up, 1 down.</summary>
+    public event Action<int>? MoveRequested;
+
+    /// <summary>Whether the item can be moved (Up and Down show while expanded).</summary>
+    public bool Movable { get; set; }
 
     protected override LineEdit? NameField => _editor;
 
@@ -28,6 +37,10 @@ public partial class LookupRow : InlineRow
         _fields = GetNode<Control>("%Fields");
         _editor = GetNode<LineEdit>("%Editor");
         _style = GetNode<StylePicker>("%Style");
+        _up = GetNode<Button>("%Up");
+        _down = GetNode<Button>("%Down");
+        _up.Pressed += () => MoveRequested?.Invoke(-1);
+        _down.Pressed += () => MoveRequested?.Invoke(1);
         base._Ready();
         _editor.TextChanged += _ => DraftChanged?.Invoke(Draft());
         _style.Changed += () =>
@@ -39,7 +52,15 @@ public partial class LookupRow : InlineRow
 
     protected override void Submit() => Submitted?.Invoke(Draft());
 
-    public void ShowItem(LookupDraft item) => SetContent(editing: false, confirming: false, item.Name, item);
+    protected override void ShowExpanded(bool expanded) => _up.Visible = _down.Visible = expanded && Movable;
+
+    /// <summary>Shows the item; Up and Down are disabled at the ends of the list.</summary>
+    public void ShowItem(LookupDraft item, bool first = false, bool last = false)
+    {
+        _up.Disabled = first;
+        _down.Disabled = last;
+        SetContent(editing: false, confirming: false, item.Name, item);
+    }
 
     public void ShowDeleteConfirm(LookupDraft item) =>
         SetContent(editing: false, confirming: true, $"Delete “{item.Name}”?", item);

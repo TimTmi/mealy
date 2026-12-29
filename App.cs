@@ -16,7 +16,7 @@ public partial class App : Control
     public IRepository<Unit> Units { get; private set; } = null!;
     public IRepository<IngredientCategory> IngredientCategories { get; private set; } = null!;
     public IRepository<DishCategory> DishCategories { get; private set; } = null!;
-    public IRepository<MealType> MealTypes { get; private set; } = null!;
+    public IOrderedRepository<MealType> MealTypes { get; private set; } = null!;
     public IRepository<Ingredient> Ingredients { get; private set; } = null!;
     public IRepository<Dish> Dishes { get; private set; } = null!;
     public IRepository<Plan> Plans { get; private set; } = null!;

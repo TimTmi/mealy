@@ -10,7 +10,8 @@ namespace mealy.Ui;
 /// <see cref="EditRequested"/>.
 /// The tile starts collapsed: Edit and Delete (and whatever a subclass shows in <see cref="ShowExpanded"/>)
 /// stay hidden until the tile is clicked (or focused and activated); again collapses it, as does clicking
-/// outside the tile or moving focus out of it.
+/// outside the tile or moving focus out of it. A tile that is <see cref="Picking"/> (choosing items for something
+/// else) never expands: a click or ui_accept raises <see cref="Picked"/>.
 /// </summary>
 public abstract partial class InlineRow : PanelContainer
 {
@@ -23,6 +24,10 @@ public abstract partial class InlineRow : PanelContainer
     public event Action? DeleteRequested;
     public event Action? DeleteConfirmed;
     public event Action? Cancelled;
+    public event Action? Picked;
+
+    /// <summary>Whether a click or ui_accept picks the item instead of expanding the tile.</summary>
+    public bool Picking { get; set; }
 
     private bool _editing;
     private bool _confirming;
@@ -81,6 +86,12 @@ public abstract partial class InlineRow : PanelContainer
             return;
 
         AcceptEvent();
+        if (Picking)
+        {
+            Picked?.Invoke();
+            return;
+        }
+
         _expanded = !_expanded;
         ShowButtons();
     }

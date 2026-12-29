@@ -80,4 +80,32 @@ public sealed class LookupRepositoryTests : RepositoryTestBase
         category = Ingredients.GetById(tomato.Id)!.Category;
         Assert.Equal(("blue", "LeafyGreen"), (category.Color, category.Icon));
     }
+
+    [Fact]
+    public void MealTypes_ComeInTheirOrder_NewOnesLast_SavingKeepsThePlace()
+    {
+        Assert.Equal(["Breakfast", "Lunch", "Dinner", "Snack"], MealTypes.GetAll().Select(m => m.Name));
+
+        var brunch = new MealType(Guid.NewGuid(), "Brunch");
+        MealTypes.Upsert(brunch);
+        MealTypes.Upsert(new MealType(Breakfast.Id, "Early", "orange", null));
+
+        Assert.Equal(["Early", "Lunch", "Dinner", "Snack", "Brunch"], MealTypes.GetAll().Select(m => m.Name));
+    }
+
+    [Fact]
+    public void MealTypes_Move_StopsAtTheEnds_AndIgnoresMissingIds()
+    {
+        MealTypes.Move(Dinner.Id, -1);
+        Assert.Equal(["Breakfast", "Dinner", "Lunch", "Snack"], MealTypes.GetAll().Select(m => m.Name));
+
+        MealTypes.Move(Dinner.Id, -5);
+        MealTypes.Move(Breakfast.Id, 9);
+        MealTypes.Move(Guid.NewGuid(), 1);
+        Assert.Equal(["Dinner", "Lunch", "Snack", "Breakfast"], MealTypes.GetAll().Select(m => m.Name));
+
+        // Renumbered from 0, so the next new one still goes last.
+        MealTypes.Upsert(new MealType(Guid.NewGuid(), "Brunch"));
+        Assert.Equal("Brunch", MealTypes.GetAll()[^1].Name);
+    }
 }

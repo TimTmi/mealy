@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://bsd7wxg3pqkmn" path="res://Icons/Trash.svg" id="3_delete"]
 [ext_resource type="Texture2D" uid="uid://b2tejggskpmp8" path="res://Icons/Check.svg" id="4_confirm"]
 [ext_resource type="Texture2D" uid="uid://cenlw8kcy8j7i" path="res://Icons/X.svg" id="5_cancel"]
+[ext_resource type="Texture2D" uid="uid://mfly7gky51th" path="res://Icons/Minus.svg" id="6_unpick"]
 
 [node name="DishRow" type="PanelContainer" unique_id=405279968]
 size_flags_horizontal = 3
@@ -42,6 +43,21 @@ autowrap_mode = 3
 [node name="Actions" type="HBoxContainer" parent="Layout" unique_id=968929749]
 layout_mode = 2
 size_flags_vertical = 4
+
+[node name="Count" type="Label" parent="Layout/Actions" unique_id=1521412566]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"CountLabel"
+
+[node name="Unpick" type="Button" parent="Layout/Actions" unique_id=64253778]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+tooltip_text = "Take one out of the meal"
+theme_type_variation = &"IconButton"
+icon = ExtResource("6_unpick")
 
 [node name="Edit" type="Button" parent="Layout/Actions" unique_id=1525083313]
 unique_name_in_owner = true

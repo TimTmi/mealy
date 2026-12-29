@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://8e0eil3jre8d" path="res://Icons/ShoppingCart.svg" id="5_shopping"]
 [ext_resource type="Theme" uid="uid://ivurlggmbe8q" path="res://Ui/Theme.tres" id="6_theme"]
 [ext_resource type="PackedScene" path="res://Ui/Library.tscn" id="7_library"]
+[ext_resource type="PackedScene" uid="uid://tuyiofqo67fh" path="res://Ui/PlanTab.tscn" id="8_plan"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_nav"]
 
@@ -87,17 +88,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Plan" type="Label" parent="Background/Shell/Content" unique_id=4646639]
+[node name="Plan" parent="Background/Shell/Content" unique_id=4646639 instance=ExtResource("8_plan")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "Plan — week view (phase 4)"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
 
 [node name="Dishes" parent="Background/Shell/Content" unique_id=731986186 instance=ExtResource("7_library")]
 layout_mode = 1

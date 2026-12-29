@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 namespace mealy.Ui;
@@ -34,6 +35,25 @@ public partial class Shell : BoxContainer
 
         Resized += UpdateLayout;
         UpdateLayout();
+    }
+
+    /// <summary>The shell <paramref name="node"/> sits in.</summary>
+    public static Shell Of(Node node)
+    {
+        for (var parent = node.GetParent(); parent != null; parent = parent.GetParent())
+        {
+            if (parent is Shell shell)
+                return shell;
+        }
+
+        throw new InvalidOperationException($"{node.Name} is not inside a Shell.");
+    }
+
+    /// <summary>Shows a screen as if its nav button was pressed, and returns it.</summary>
+    public Control Navigate(string name)
+    {
+        _buttons.GetNode<Button>(name).ButtonPressed = true;
+        return _content.GetNode<Control>(name);
     }
 
     private void ShowScreen(StringName name)

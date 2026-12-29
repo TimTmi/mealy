@@ -8,7 +8,8 @@ namespace mealy.Ui;
 
 /// <summary>
 /// Search box and category chips over the dishes card; Add and Edit swap the card for the dish editor (D16).
-/// Reloads whenever it becomes visible.
+/// Reloads whenever it becomes visible. With <see cref="Picking"/> set it only browses: tiles raise
+/// <see cref="Picked"/> (the day editor's dish picker, D18).
 /// </summary>
 public partial class DishesTab : VBoxContainer
 {
@@ -18,6 +19,17 @@ public partial class DishesTab : VBoxContainer
     private DishEditor _editor = null!;
     private IReadOnlyList<DishCategory> _categories = [];
     private Guid? _category;
+
+    [Export] public bool Picking { get; set; }
+
+    public event Action<Guid>? Picked;
+    public event Action<Guid>? Unpicked;
+
+    /// <summary>While picking: how many times each dish was picked, shown on its tile.</summary>
+    public IReadOnlyDictionary<Guid, int> PickedCounts
+    {
+        set => _list.Counts = value;
+    }
 
     private App App => (App)GetTree().CurrentScene;
 
@@ -31,6 +43,9 @@ public partial class DishesTab : VBoxContainer
         _list.AddRequested += () => OpenEditor(null);
         _list.EditRequested += id => OpenEditor(id);
         _editor.Closed += CloseEditor;
+        _list.Picking = Picking;
+        _list.Picked += id => Picked?.Invoke(id);
+        _list.Unpicked += id => Unpicked?.Invoke(id);
 
         // Also fires when an ancestor (the Dishes screen, the tab) is shown or hidden.
         VisibilityChanged += () =>
@@ -64,6 +79,8 @@ public partial class DishesTab : VBoxContainer
         if (_editor.Visible)
             _editor.Refresh(_categories, App.Ingredients.GetAll());
     }
+
+    public void FocusSearch() => _search.GrabFocus();
 
     private void OpenEditor(Guid? id)
     {

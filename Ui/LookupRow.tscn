@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" uid="uid://b2tejggskpmp8" path="res://Icons/Check.svg" id="4_confirm"]
 [ext_resource type="Texture2D" uid="uid://cenlw8kcy8j7i" path="res://Icons/X.svg" id="5_cancel"]
 [ext_resource type="PackedScene" path="res://Ui/StylePicker.tscn" id="6_style"]
+[ext_resource type="Texture2D" uid="uid://c6e60ohpmfulc" path="res://Icons/ChevronUp.svg" id="7_up"]
+[ext_resource type="Texture2D" uid="uid://cd74d22705teo" path="res://Icons/ChevronDown.svg" id="8_down"]
 
 [node name="LookupRow" type="PanelContainer" unique_id=1394214696]
 size_flags_horizontal = 3
@@ -46,6 +48,24 @@ select_all_on_focus = true
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+
+[node name="Up" type="Button" parent="Layout" unique_id=1584203317]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Move up"
+theme_type_variation = &"IconButton"
+icon = ExtResource("7_up")
+
+[node name="Down" type="Button" parent="Layout" unique_id=702915846]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Move down"
+theme_type_variation = &"IconButton"
+icon = ExtResource("8_down")
 
 [node name="Edit" type="Button" parent="Layout" unique_id=1643716723]
 unique_name_in_owner = true

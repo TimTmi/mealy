@@ -339,6 +339,51 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 anti_aliasing_size = 0.5
 
+[sub_resource type="StyleBoxFlat" id="Day"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.227, 0.216, 0.192, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="DayToday"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.961, 0.773, 0.259, 0.1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.961, 0.773, 0.259, 0.6)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxLine" id="Divider"]
+color = Color(1, 1, 1, 0.2)
+
+[sub_resource type="StyleBoxLine" id="TileDivider"]
+color = Color(1, 1, 1, 0.2)
+grow_end = -12.0
+
+[sub_resource type="StyleBoxLine" id="VDivider"]
+color = Color(1, 1, 1, 0.2)
+vertical = true
+
 [resource]
 AppBackground/base_type = &"PanelContainer"
 AppBackground/styles/panel = SubResource("AppBackground")
@@ -354,16 +399,19 @@ CardTitle/font_sizes/font_size = 18
 CardTitle/styles/normal = SubResource("CardTitle")
 Chip/base_type = &"Button"
 Chip/colors/font_color = Color(0.639, 0.62, 0.58, 1)
+Chip/colors/font_disabled_color = Color(0.639, 0.62, 0.58, 0.5)
 Chip/colors/font_focus_color = Color(0.639, 0.62, 0.58, 1)
 Chip/colors/font_hover_color = Color(0.925, 0.91, 0.882, 1)
 Chip/colors/font_hover_pressed_color = Color(0.102, 0.094, 0.078, 1)
 Chip/colors/font_pressed_color = Color(0.102, 0.094, 0.078, 1)
+Chip/colors/icon_disabled_color = Color(0.639, 0.62, 0.58, 0.5)
 Chip/colors/icon_focus_color = Color(0.639, 0.62, 0.58, 1)
 Chip/colors/icon_hover_color = Color(0.925, 0.91, 0.882, 1)
 Chip/colors/icon_hover_pressed_color = Color(0.102, 0.094, 0.078, 1)
 Chip/colors/icon_normal_color = Color(0.639, 0.62, 0.58, 1)
 Chip/colors/icon_pressed_color = Color(0.102, 0.094, 0.078, 1)
 Chip/constants/h_separation = 8
+Chip/styles/disabled = SubResource("ChipNormal")
 Chip/styles/focus = SubResource("Focus")
 Chip/styles/hover = SubResource("ChipHover")
 Chip/styles/hover_pressed = SubResource("ChipHoverPressed")
@@ -372,8 +420,22 @@ Chip/styles/pressed = SubResource("ChipPressed")
 ChipFlow/base_type = &"FlowContainer"
 ChipFlow/constants/h_separation = 8
 ChipFlow/constants/v_separation = 8
+CountLabel/base_type = &"Label"
+CountLabel/colors/font_color = Color(0.961, 0.773, 0.259, 1)
+CountLabel/font_sizes/font_size = 18
+Day/base_type = &"PanelContainer"
+Day/styles/focus = SubResource("LineEditFocus")
+Day/styles/panel = SubResource("Day")
+DayGrid/base_type = &"GridContainer"
+DayGrid/constants/h_separation = 16
+DayGrid/constants/v_separation = 16
+DayToday/base_type = &"PanelContainer"
+DayToday/styles/focus = SubResource("LineEditFocus")
+DayToday/styles/panel = SubResource("DayToday")
 ErrorLabel/base_type = &"Label"
 ErrorLabel/colors/font_color = Color(0.949, 0.545, 0.51, 1)
+HSeparator/constants/separation = 1
+HSeparator/styles/separator = SubResource("Divider")
 IconButton/base_type = &"Button"
 IconButton/colors/icon_focus_color = Color(0.639, 0.62, 0.58, 1)
 IconButton/colors/icon_hover_color = Color(0.925, 0.91, 0.882, 1)
@@ -406,6 +468,8 @@ LineEdit/colors/font_placeholder_color = Color(0.639, 0.62, 0.58, 1)
 LineEdit/colors/selection_color = Color(0.961, 0.773, 0.259, 0.35)
 LineEdit/styles/focus = SubResource("LineEditFocus")
 LineEdit/styles/normal = SubResource("LineEditNormal")
+MealTitle/base_type = &"Label"
+MealTitle/font_sizes/font_size = 18
 MutedLabel/base_type = &"Label"
 MutedLabel/colors/font_color = Color(0.639, 0.62, 0.58, 1)
 NavBar/base_type = &"PanelContainer"
@@ -487,6 +551,10 @@ Tile/styles/panel = SubResource("Tile")
 TileGrid/base_type = &"GridContainer"
 TileGrid/constants/h_separation = 8
 TileGrid/constants/v_separation = 8
+TileDivider/base_type = &"HSeparator"
+TileDivider/styles/separator = SubResource("TileDivider")
 TileTinted/base_type = &"PanelContainer"
 TileTinted/styles/focus = SubResource("TileTintedFocus")
 TileTinted/styles/panel = SubResource("TileTinted")
+VSeparator/constants/separation = 9
+VSeparator/styles/separator = SubResource("VDivider")
