@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cppmailjionmk"]
 
-[ext_resource type="Script" path="res://Ui/IngredientsTab.cs" id="1_tab"]
-[ext_resource type="PackedScene" path="res://Ui/IngredientList.tscn" id="2_list"]
+[ext_resource type="Script" uid="uid://d074g4hjnglpy" path="res://Ui/IngredientsTab.cs" id="1_tab"]
+[ext_resource type="PackedScene" uid="uid://dn0fc23qis1cn" path="res://Ui/IngredientList.tscn" id="2_list"]
 [ext_resource type="Texture2D" uid="uid://cg3sj4pr4s5mp" path="res://Icons/Search.svg" id="3_search"]
 
-[node name="Ingredients" type="VBoxContainer"]
+[node name="Ingredients" type="VBoxContainer" unique_id=452224603]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -13,15 +13,15 @@ grow_vertical = 2
 theme_type_variation = &"Page"
 script = ExtResource("1_tab")
 
-[node name="Search" type="LineEdit" parent="."]
+[node name="Search" type="LineEdit" parent="." unique_id=1470481880]
 layout_mode = 2
 placeholder_text = "Search ingredients"
 clear_button_enabled = true
 right_icon = ExtResource("3_search")
 
-[node name="Categories" type="FlowContainer" parent="."]
+[node name="Categories" type="FlowContainer" parent="." unique_id=1438072902]
 layout_mode = 2
 theme_type_variation = &"ChipFlow"
 
-[node name="List" parent="." instance=ExtResource("2_list")]
+[node name="List" parent="." unique_id=710373855 instance=ExtResource("2_list")]
 layout_mode = 2

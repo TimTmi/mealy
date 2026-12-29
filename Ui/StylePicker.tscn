@@ -1,15 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://csg3d217axkc"]
 
-[ext_resource type="Script" path="res://Ui/StylePicker.cs" id="1_picker"]
+[ext_resource type="Script" uid="uid://rg2go4jhxri3" path="res://Ui/StylePicker.cs" id="1_picker"]
 
-[node name="StylePicker" type="VBoxContainer"]
+[node name="StylePicker" type="VBoxContainer" unique_id=440105812]
 script = ExtResource("1_picker")
 
-[node name="Swatches" type="HFlowContainer" parent="."]
+[node name="Swatches" type="HFlowContainer" parent="." unique_id=1646570305]
 layout_mode = 2
 theme_type_variation = &"ChipFlow"
 
-[node name="Icon" type="OptionButton" parent="."]
+[node name="Icon" type="OptionButton" parent="." unique_id=1682011973]
 layout_mode = 2
 tooltip_text = "Icon"
 clip_text = true

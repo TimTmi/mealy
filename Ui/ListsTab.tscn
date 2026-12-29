@@ -1,13 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://g7y2kjsinefr"]
 
-[ext_resource type="Script" path="res://Ui/ListsTab.cs" id="1_tab"]
+[ext_resource type="Script" uid="uid://cjxtf5joq0pgy" path="res://Ui/ListsTab.cs" id="1_tab"]
 [ext_resource type="PackedScene" path="res://Ui/LookupList.tscn" id="2_list"]
 [ext_resource type="Texture2D" uid="uid://cg3sj4pr4s5mp" path="res://Icons/Search.svg" id="3_search"]
 [ext_resource type="Texture2D" uid="uid://bdsab6catselb" path="res://Icons/Unit.svg" id="4_unit"]
 [ext_resource type="Texture2D" uid="uid://38e61lp75p3l" path="res://Icons/Tag.svg" id="5_tag"]
 [ext_resource type="Texture2D" uid="uid://c4r0wtr5fdq13" path="res://Icons/Utensils.svg" id="6_meal"]
 
-[node name="Lists" type="VBoxContainer"]
+[node name="Lists" type="VBoxContainer" unique_id=1567801950]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -16,46 +16,46 @@ grow_vertical = 2
 theme_type_variation = &"Page"
 script = ExtResource("1_tab")
 
-[node name="Search" type="LineEdit" parent="."]
+[node name="Search" type="LineEdit" parent="." unique_id=967874805]
 layout_mode = 2
 placeholder_text = "Search"
 clear_button_enabled = true
 right_icon = ExtResource("3_search")
 
-[node name="Body" type="BoxContainer" parent="."]
+[node name="Body" type="BoxContainer" parent="." unique_id=461470509]
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"Page"
 
-[node name="Picker" type="FlowContainer" parent="Body"]
+[node name="Picker" type="FlowContainer" parent="Body" unique_id=277760100]
 layout_mode = 2
 theme_type_variation = &"ChipFlow"
 vertical = true
 
-[node name="Lists" type="VBoxContainer" parent="Body"]
+[node name="Lists" type="VBoxContainer" parent="Body" unique_id=65983504]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Units" parent="Body/Lists" instance=ExtResource("2_list")]
+[node name="Units" parent="Body/Lists" unique_id=1145187915 instance=ExtResource("2_list")]
 layout_mode = 2
 Title = "Units"
 Icon = ExtResource("4_unit")
 UsedBy = "ingredients"
 
-[node name="IngredientCategories" parent="Body/Lists" instance=ExtResource("2_list")]
+[node name="IngredientCategories" parent="Body/Lists" unique_id=452071628 instance=ExtResource("2_list")]
 layout_mode = 2
 Title = "Ingredient categories"
 Icon = ExtResource("5_tag")
 UsedBy = "ingredients"
 
-[node name="DishCategories" parent="Body/Lists" instance=ExtResource("2_list")]
+[node name="DishCategories" parent="Body/Lists" unique_id=601905752 instance=ExtResource("2_list")]
 layout_mode = 2
 Title = "Dish categories"
 Icon = ExtResource("5_tag")
 UsedBy = "dishes"
 
-[node name="MealTypes" parent="Body/Lists" instance=ExtResource("2_list")]
+[node name="MealTypes" parent="Body/Lists" unique_id=44821619 instance=ExtResource("2_list")]
 layout_mode = 2
 Title = "Meal types"
 Icon = ExtResource("6_meal")

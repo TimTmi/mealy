@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bubycbr8q1pmb"]
 
 [ext_resource type="PackedScene" path="res://Ui/ListsTab.tscn" id="1_lists"]
-[ext_resource type="PackedScene" path="res://Ui/IngredientsTab.tscn" id="2_ingredients"]
+[ext_resource type="PackedScene" uid="uid://cppmailjionmk" path="res://Ui/IngredientsTab.tscn" id="2_ingredients"]
 
-[node name="Library" type="TabContainer"]
+[node name="Library" type="TabContainer" unique_id=1295946817]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -12,7 +12,7 @@ grow_vertical = 2
 theme_type_variation = &"LibraryTabs"
 current_tab = 0
 
-[node name="Dishes" type="Label" parent="."]
+[node name="Dishes" type="Label" parent="." unique_id=1189859608]
 layout_mode = 2
 text = "Dishes (next)"
 horizontal_alignment = 1
@@ -20,12 +20,12 @@ vertical_alignment = 1
 autowrap_mode = 3
 metadata/_tab_index = 0
 
-[node name="Ingredients" parent="." instance=ExtResource("2_ingredients")]
+[node name="Ingredients" parent="." unique_id=1143008486 instance=ExtResource("2_ingredients")]
 visible = false
 layout_mode = 2
 metadata/_tab_index = 1
 
-[node name="Lists" parent="." instance=ExtResource("1_lists")]
+[node name="Lists" parent="." unique_id=1787552196 instance=ExtResource("1_lists")]
 visible = false
 layout_mode = 2
 metadata/_tab_index = 2
