@@ -10,8 +10,13 @@ public sealed class DatabaseTests : IDisposable
     private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
     private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
 
-    // Back to before v7: no seeded dishes (their ingredient lines cascade), nor the ingredients v7 added.
-    private const string UndoV7 = """
+    // Back to before v8: meal types have no order.
+    private const string UndoV8 = """
+        ALTER TABLE meal_type DROP COLUMN position;
+        """;
+
+    // Back to before v7: also no seeded dishes (their ingredient lines cascade), nor the ingredients v7 added.
+    private const string UndoV7 = UndoV8 + """
         DELETE FROM dish;
         DELETE FROM ingredient WHERE name IN
             ('Lettuce', 'Cucumber', 'Lemon', 'Banana', 'Cocoa powder', 'Honey', 'Frozen berries', 'Ice cream');
@@ -338,6 +343,29 @@ public sealed class DatabaseTests : IDisposable
 
         Assert.Throws<SqliteException>(() =>
             Execute(db, $"INSERT INTO plan VALUES ('{Guid.NewGuid()}', '2026-11-18')"));
+    }
+
+    [Fact]
+    public void OpeningV7Database_OrdersMealTypes_SeededInEatingOrderThenTheUsersByName()
+    {
+        using (var db = new Database(_path))
+        {
+            // Back to v7. The user renamed Lunch, deleted Snack and added two of their own.
+            Execute(db, UndoV8);
+            Execute(db, $"""
+                UPDATE meal_type SET name = 'Midday' WHERE name = 'Lunch';
+                DELETE FROM meal_type WHERE name = 'Snack';
+                INSERT INTO meal_type (id, name) VALUES ('{Guid.NewGuid()}', 'Supper'), ('{Guid.NewGuid()}', 'Brunch');
+                PRAGMA user_version = 7;
+                """);
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(
+            ["Breakfast", "Midday", "Dinner", "Brunch", "Supper"],
+            Names(migrated, "SELECT name FROM meal_type ORDER BY position"));
+        Assert.Equal(4, Scalar<long>(migrated, "SELECT max(position) FROM meal_type"));
     }
 
     private static void InsertIngredient(Database db, Guid id, string unitId) =>

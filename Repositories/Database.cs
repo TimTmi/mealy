@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 7;
+    public const int SchemaVersion = 8;
 
     public SqliteConnection Connection { get; }
 
@@ -86,6 +86,11 @@ public sealed class Database : IDisposable
         if (version < 7)
         {
             Execute(SeedV7);
+        }
+
+        if (version < 8)
+        {
+            Execute(SchemaV8);
         }
 
         if (version < SchemaVersion)
@@ -269,6 +274,24 @@ public sealed class Database : IDisposable
     // Dish names become unique, ignoring case, like ingredient names (D16).
     private const string SchemaV6 = """
         CREATE UNIQUE INDEX ux_dish_name ON dish (name COLLATE NOCASE);
+        """;
+
+    // Meal types get an order, so a day lists its meals in eating order (D18): the seeded ones by fixed id
+    // (Breakfast, Lunch, Dinner, Snack), then the user's by name. New ones go last (MealTypeRepository).
+    private const string SchemaV8 = """
+        ALTER TABLE meal_type ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+        UPDATE meal_type SET position = o.position
+        FROM (
+            SELECT id, row_number() OVER (
+                ORDER BY CASE id
+                    WHEN '641bdf6d-06cf-49a9-8f21-a39b03fe860b' THEN 0
+                    WHEN 'ab324611-f457-4079-af11-bc12b248625a' THEN 1
+                    WHEN 'dc04bd9f-f805-48b0-bcf8-c478bf9478c7' THEN 2
+                    WHEN 'f79f29a5-4f1c-4df4-9b11-6c8dfd8e3b3c' THEN 3
+                    ELSE 4 END,
+                name) - 1 AS position
+            FROM meal_type) AS o
+        WHERE o.id = meal_type.id;
         """;
 
     // Frozen v6 step, run before SchemaV6: the same renaming as RenameDuplicateIngredientsV3, for dishes.
