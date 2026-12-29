@@ -16,6 +16,12 @@ public static class PlanDates
     /// <summary>"Mon 28 Dec".</summary>
     public static string Day(DateOnly date) => date.ToString("ddd d MMM", English);
 
+    /// <summary>"Wed".</summary>
+    public static string Weekday(DateOnly date) => date.ToString("ddd", English);
+
+    /// <summary>"30/12": day then month, numbers only.</summary>
+    public static string Numeric(DateOnly date) => date.ToString("dd/MM", English);
+
     /// <summary>"28 Dec – 3 Jan 2027", "4 – 10 Jan 2027".</summary>
     public static string Week(DateOnly start)
     {
