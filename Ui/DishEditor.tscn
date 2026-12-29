@@ -93,10 +93,12 @@ text = "Ingredients"
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="AddLine" type="Button" parent="Layout/Scroll/Body" unique_id=1114651386]
+[node name="AddLine" type="MenuButton" parent="Layout/Scroll/Body" unique_id=1114651386]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
+focus_mode = 2
 theme_type_variation = &"Chip"
-text = "Add ingredient"
+flat = false
+text = "Add ingredients"
 icon = ExtResource("5_add")

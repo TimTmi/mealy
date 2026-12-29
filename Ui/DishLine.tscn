@@ -7,12 +7,22 @@
 size_flags_horizontal = 3
 script = ExtResource("1_line")
 
-[node name="Ingredient" type="OptionButton" parent="." unique_id=2102506905]
+[node name="Ingredient" type="HBoxContainer" parent="." unique_id=2102506905]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Icon" type="TextureRect" parent="Ingredient" unique_id=1729360277]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Ingredient" unique_id=616752549]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-clip_text = true
-fit_to_longest_item = false
+autowrap_mode = 3
 
 [node name="Rest" type="HBoxContainer" parent="." unique_id=1247295008]
 layout_mode = 2
