@@ -37,7 +37,6 @@ mouse_filter = 2
 theme_type_variation = &"CardTitle"
 icon = ExtResource("2_title")
 alignment = 1
-text_overrun_behavior = 3
 
 [node name="Next" type="Button" parent="Layout/Controls" unique_id=2129629917]
 unique_name_in_owner = true
