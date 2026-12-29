@@ -155,7 +155,7 @@ public partial class LookupList : PanelContainer
         _move?.Invoke(id, offset);
         _items = _load();
         SetError("");
-        _rows.Reorder();
+        _rows.Refresh();
     }
 
     private void ConfirmDelete()

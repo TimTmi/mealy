@@ -13,12 +13,20 @@ public partial class DishRow : InlineRow
     private TextureRect _icon = null!;
     private Label _name = null!;
     private Label _detail = null!;
+    private Label _count = null!;
+    private Button _unpick = null!;
+
+    /// <summary>While picking: take one of this dish back out of what it was picked for.</summary>
+    public event System.Action? UnpickRequested;
 
     public override void _Ready()
     {
         _icon = GetNode<TextureRect>("%Icon");
         _name = GetNode<Label>("%Name");
         _detail = GetNode<Label>("%Detail");
+        _count = GetNode<Label>("%Count");
+        _unpick = GetNode<Button>("%Unpick");
+        _unpick.Pressed += () => UnpickRequested?.Invoke();
         base._Ready();
     }
 
@@ -40,6 +48,15 @@ public partial class DishRow : InlineRow
                 .Select(i => $"{AmountText.Format(i.Amount)} {i.Ingredient.Unit.Name} {i.Ingredient.Name}")
                 .Prepend($"{dish.Category.Name} · {count}"));
         ShowStyle(dish);
+    }
+
+    /// <summary>While picking: how many times the dish was picked ("×2") and a minus to take one out; none hides both.</summary>
+    public void ShowCount(int count)
+    {
+        if (count == 0 && _unpick.HasFocus())
+            GrabFocus(); // the minus is about to hide
+        _count.Text = $"×{count}";
+        _count.Visible = _unpick.Visible = count > 0;
     }
 
     public void ShowDeleteConfirm(Dish dish)

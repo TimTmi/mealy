@@ -23,6 +23,13 @@ public partial class DishesTab : VBoxContainer
     [Export] public bool Picking { get; set; }
 
     public event Action<Guid>? Picked;
+    public event Action<Guid>? Unpicked;
+
+    /// <summary>While picking: how many times each dish was picked, shown on its tile.</summary>
+    public IReadOnlyDictionary<Guid, int> PickedCounts
+    {
+        set => _list.Counts = value;
+    }
 
     private App App => (App)GetTree().CurrentScene;
 
@@ -38,6 +45,7 @@ public partial class DishesTab : VBoxContainer
         _editor.Closed += CloseEditor;
         _list.Picking = Picking;
         _list.Picked += id => Picked?.Invoke(id);
+        _list.Unpicked += id => Unpicked?.Invoke(id);
 
         // Also fires when an ancestor (the Dishes screen, the tab) is shown or hidden.
         VisibilityChanged += () =>

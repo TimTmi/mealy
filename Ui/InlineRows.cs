@@ -98,9 +98,9 @@ public sealed class InlineRows<TRow>(
 
     /// <summary>
     /// Puts the rows in the order <c>ids</c> gives now and shows each again, without rebuilding them, so focus
-    /// and expanded tiles stay (e.g. after moving an item).
+    /// and expanded tiles stay (e.g. after moving an item, or when picked counts change).
     /// </summary>
-    public void Reorder()
+    public void Refresh()
     {
         if (_renderQueued)
             return; // the pending rebuild orders them

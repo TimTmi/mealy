@@ -33,6 +33,13 @@ public partial class PlanTab : VBoxContainer
             _editor.AddDish(_picking, id);
             _picker.ShowMeal(_picking);
         };
+        _picker.Unpicked += id =>
+        {
+            if (_picking == null)
+                return;
+            _editor.RemoveDish(_picking, id);
+            _picker.ShowMeal(_picking);
+        };
         _picker.Done += ClosePicker;
 
         // Also fires when an ancestor (the Plan screen) is shown or hidden.

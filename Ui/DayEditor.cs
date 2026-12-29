@@ -120,6 +120,16 @@ public partial class DayEditor : PanelContainer
         EditorOf(meal)?.ShowMeal(meal);
     }
 
+    /// <summary>Takes the last-added <paramref name="dishId"/> out of <paramref name="meal"/>.</summary>
+    public void RemoveDish(MealDraft meal, Guid dishId)
+    {
+        var index = meal.Dishes.FindLastIndex(d => d.Dish.Id == dishId);
+        if (index < 0)
+            return;
+        meal.Dishes.RemoveAt(index);
+        EditorOf(meal)?.ShowMeal(meal);
+    }
+
     /// <summary>Back from the dish picker: focuses the meal's "Add dishes", or "Add meal" if it is gone.</summary>
     public void FocusMeal(MealDraft meal) =>
         Callable.From(() =>

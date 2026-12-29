@@ -10,7 +10,8 @@ namespace mealy.Ui;
 /// <summary>
 /// Dishes card: search, category filter and sort come from outside. Deletes inline; adding and editing are asked
 /// of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18) a tile click raises
-/// <see cref="Picked"/> and nothing is added, edited or deleted.
+/// <see cref="Picked"/>, tiles show how often each dish was picked (<see cref="Counts"/>) with a minus that raises
+/// <see cref="Unpicked"/>, and nothing is added, edited or deleted.
 /// </summary>
 public partial class DishList : PanelContainer
 {
@@ -27,10 +28,12 @@ public partial class DishList : PanelContainer
     private Guid? _categoryFilter;
     private bool _sortByCategory;
     private bool _picking;
+    private IReadOnlyDictionary<Guid, int> _counts = new Dictionary<Guid, int>();
 
     public event Action? AddRequested;
     public event Action<Guid>? EditRequested;
     public event Action<Guid>? Picked;
+    public event Action<Guid>? Unpicked;
 
     private App App => (App)GetTree().CurrentScene;
 
@@ -63,6 +66,16 @@ public partial class DishList : PanelContainer
             _picking = value;
             _add.Visible = !value;
             _rows.QueueRender();
+        }
+    }
+
+    /// <summary>While picking: how many times each dish was picked. Updates the tiles in place, keeping focus.</summary>
+    public IReadOnlyDictionary<Guid, int> Counts
+    {
+        set
+        {
+            _counts = value;
+            _rows.Refresh();
         }
     }
 
@@ -120,6 +133,7 @@ public partial class DishList : PanelContainer
             row.Picking = true;
             row.TooltipText = "Add to the meal";
             row.Picked += () => Picked?.Invoke(itemId);
+            row.UnpickRequested += () => Unpicked?.Invoke(itemId);
             return;
         }
 
@@ -175,6 +189,7 @@ public partial class DishList : PanelContainer
             row.ShowDeleteConfirm(dish);
         else
             row.ShowItem(dish);
+        row.ShowCount(_picking ? _counts.GetValueOrDefault(dish.Id) : 0);
     }
 
     private void UpdateEmpty()
