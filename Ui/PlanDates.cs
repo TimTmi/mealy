@@ -27,4 +27,21 @@ public static class PlanDates
 
     /// <summary>"28/12/2026 – 03/01/2027".</summary>
     public static string Week(DateOnly start) => $"{Full(start)} – {Full(start.AddDays(6))}";
+
+    /// <summary>
+    /// How long ago <paramref name="date"/> was, in broad steps: "Today", "Yesterday", "2–6 days ago", "Last week",
+    /// "2–4 weeks ago", "Last month", "2–6 months ago", "Over 6 months ago"; no date: "Never".
+    /// </summary>
+    public static string Ago(DateOnly? date, DateOnly today) => (today.DayNumber - date?.DayNumber) switch
+    {
+        null => "Never",
+        <= 0 => "Today",
+        1 => "Yesterday",
+        < 7 => "2–6 days ago",
+        < 14 => "Last week",
+        < 30 => "2–4 weeks ago",
+        < 60 => "Last month",
+        < 180 => "2–6 months ago",
+        _ => "Over 6 months ago",
+    };
 }

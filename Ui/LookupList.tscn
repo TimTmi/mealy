@@ -48,7 +48,7 @@ size_flags_vertical = 3
 follow_focus = true
 horizontal_scroll_mode = 0
 
-[node name="Rows" type="GridContainer" parent="Layout/Scroll" unique_id=954150084]
+[node name="Rows" type="Container" parent="Layout/Scroll" unique_id=954150084]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"TileGrid"
