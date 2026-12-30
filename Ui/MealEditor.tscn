@@ -65,6 +65,6 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
-theme_type_variation = &"Chip"
+theme_type_variation = &"ChipTinted"
 text = "Add dishes"
 icon = ExtResource("3_add")

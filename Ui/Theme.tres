@@ -1,5 +1,8 @@
 [gd_resource type="Theme" format=3 uid="uid://ivurlggmbe8q"]
 
+[ext_resource type="Texture2D" uid="uid://do7xsoa36pueh" path="res://Icons/Square.svg" id="1_unchecked"]
+[ext_resource type="Texture2D" uid="uid://cnbaux3t8hxmn" path="res://Icons/SquareCheck.svg" id="2_checked"]
+
 [sub_resource type="StyleBoxFlat" id="AppBackground"]
 content_margin_left = 8.0
 content_margin_top = 8.0
@@ -60,6 +63,28 @@ content_margin_top = 12.0
 content_margin_right = 16.0
 content_margin_bottom = 12.0
 bg_color = Color(0.141, 0.133, 0.118, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="ChipTintedNormal"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 1, 1, 0.1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="ChipTintedHover"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 1, 1, 0.18)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -491,6 +516,22 @@ CardTitle/colors/icon_normal_color = Color(0.961, 0.773, 0.259, 1)
 CardTitle/constants/h_separation = 8
 CardTitle/font_sizes/font_size = 18
 CardTitle/styles/normal = SubResource("CardTitle")
+CheckBox/colors/checkbox_checked_color = Color(0.961, 0.773, 0.259, 1)
+CheckBox/colors/checkbox_unchecked_color = Color(0.639, 0.62, 0.58, 1)
+CheckBox/colors/font_color = Color(0.639, 0.62, 0.58, 1)
+CheckBox/colors/font_focus_color = Color(0.639, 0.62, 0.58, 1)
+CheckBox/colors/font_hover_color = Color(0.925, 0.91, 0.882, 1)
+CheckBox/colors/font_hover_pressed_color = Color(0.925, 0.91, 0.882, 1)
+CheckBox/colors/font_pressed_color = Color(0.925, 0.91, 0.882, 1)
+CheckBox/constants/h_separation = 8
+CheckBox/icons/checked = ExtResource("2_checked")
+CheckBox/icons/unchecked = ExtResource("1_unchecked")
+CheckBox/styles/disabled = SubResource("TileButtonNormal")
+CheckBox/styles/focus = SubResource("Focus")
+CheckBox/styles/hover = SubResource("TileButtonHover")
+CheckBox/styles/hover_pressed = SubResource("TileButtonHover")
+CheckBox/styles/normal = SubResource("TileButtonNormal")
+CheckBox/styles/pressed = SubResource("TileButtonNormal")
 Chip/base_type = &"Button"
 Chip/colors/font_color = Color(0.639, 0.62, 0.58, 1)
 Chip/colors/font_disabled_color = Color(0.639, 0.62, 0.58, 0.5)
@@ -511,6 +552,10 @@ Chip/styles/hover = SubResource("ChipHover")
 Chip/styles/hover_pressed = SubResource("ChipHoverPressed")
 Chip/styles/normal = SubResource("ChipNormal")
 Chip/styles/pressed = SubResource("ChipPressed")
+ChipTinted/base_type = &"Chip"
+ChipTinted/styles/disabled = SubResource("ChipTintedNormal")
+ChipTinted/styles/hover = SubResource("ChipTintedHover")
+ChipTinted/styles/normal = SubResource("ChipTintedNormal")
 ChipFlow/base_type = &"FlowContainer"
 ChipFlow/constants/h_separation = 8
 ChipFlow/constants/v_separation = 8
