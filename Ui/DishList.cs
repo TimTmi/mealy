@@ -23,6 +23,8 @@ public partial class DishList : PanelContainer
     private const int ByLastEaten = 2;
 
     private Button _add = null!;
+    private Label _summary = null!;
+    private Control _divider = null!;
     private Label _notice = null!;
     private Label _error = null!;
     private Label _empty = null!;
@@ -48,6 +50,8 @@ public partial class DishList : PanelContainer
     {
         _add = GetNode<Button>("Layout/Header/Add");
         _add.Pressed += () => AddRequested?.Invoke();
+        _summary = GetNode<Label>("Layout/Header/Summary");
+        _divider = GetNode<Control>("Layout/Header/Divider");
         var sort = GetNode<MenuButton>("Layout/Header/Sort");
         var menu = sort.GetPopup();
         for (var i = 0; i < SortNames.Length; i++)
@@ -91,6 +95,16 @@ public partial class DishList : PanelContainer
         {
             _counts = value;
             _rows.Refresh();
+        }
+    }
+
+    /// <summary>Short muted text beside the title, after a divider (hidden while empty), e.g. how many dishes the meal being picked for has.</summary>
+    public string Summary
+    {
+        set
+        {
+            _summary.Text = value;
+            _divider.Visible = value != "";
         }
     }
 

@@ -21,13 +21,23 @@ layout_mode = 2
 
 [node name="Title" type="Button" parent="Layout/Header" unique_id=425939392]
 layout_mode = 2
-size_flags_horizontal = 3
 focus_mode = 0
 mouse_filter = 2
 theme_type_variation = &"CardTitle"
 text = "Dishes"
 icon = ExtResource("2_title")
 alignment = 0
+
+[node name="Divider" type="VSeparator" parent="Layout/Header" unique_id=1257813704]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Summary" type="Label" parent="Layout/Header" unique_id=1257813703]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 

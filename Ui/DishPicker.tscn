@@ -33,12 +33,6 @@ alignment = 0
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="Summary" type="Label" parent="." unique_id=1257813702]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-autowrap_mode = 3
-
 [node name="Dishes" parent="." unique_id=474725840 instance=ExtResource("4_dishes")]
 unique_name_in_owner = true
 layout_mode = 2

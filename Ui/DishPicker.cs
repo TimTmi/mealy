@@ -12,7 +12,6 @@ namespace mealy.Ui;
 public partial class DishPicker : VBoxContainer
 {
     private Button _title = null!;
-    private Label _summary = null!;
     private DishesTab _dishes = null!;
     private Texture2D? _defaultIcon;
 
@@ -24,7 +23,6 @@ public partial class DishPicker : VBoxContainer
     {
         _title = GetNode<Button>("%Title");
         _defaultIcon = _title.Icon;
-        _summary = GetNode<Label>("%Summary");
         _dishes = GetNode<DishesTab>("%Dishes");
         GetNode<Button>("%Back").Pressed += () => Done?.Invoke();
         _dishes.Picked += id => Picked?.Invoke(id);
@@ -52,12 +50,7 @@ public partial class DishPicker : VBoxContainer
     {
         _title.Text = $"Add to {meal.Type.Name}";
         _title.Icon = LookupStyle.IconOf(meal.Type.Icon) ?? _defaultIcon;
-        _summary.Text = meal.Dishes.Count switch
-        {
-            0 => "Tap a dish to add it, again to add it twice.",
-            1 => "1 dish in this meal. Tap to add more, − to take one out.",
-            var n => $"{n} dishes in this meal. Tap to add more, − to take one out.",
-        };
+        _dishes.Summary = meal.Dishes.Count is var n and > 0 ? $"{n} in this meal" : "";
         _dishes.PickedCounts = meal.Dishes.GroupBy(d => d.Dish.Id).ToDictionary(g => g.Key, g => g.Count());
     }
 }

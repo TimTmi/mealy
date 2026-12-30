@@ -34,6 +34,12 @@ public partial class DishesTab : VBoxContainer
         set => _list.Counts = value;
     }
 
+    /// <summary>Short muted text beside the dishes card's title.</summary>
+    public string Summary
+    {
+        set => _list.Summary = value;
+    }
+
     private App App => (App)GetTree().CurrentScene;
 
     public override void _Ready()
