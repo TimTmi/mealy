@@ -1,5 +1,6 @@
 using System.Globalization;
 using mealy.Dishes;
+using mealy.Plans;
 using mealy.Repositories;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -106,4 +107,50 @@ public sealed class DishRepositoryTests : RepositoryTestBase
 
         Assert.Throws<EntityInUseException>(() => Dishes.Delete(dish.Id));
     }
+
+    [Fact]
+    public void Upsert_RoundTripsFavourite()
+    {
+        var dish = SaveDish("Salad");
+        Assert.False(Dishes.GetById(dish.Id)!.IsFavorite);
+
+        Dishes.Upsert(new Dish(dish.Id, dish.Name, dish.Ingredients, Main, isFavorite: true));
+        Assert.True(Dishes.GetById(dish.Id)!.IsFavorite);
+
+        Dishes.Upsert(new Dish(dish.Id, dish.Name, dish.Ingredients, Main));
+        Assert.False(Dishes.GetById(dish.Id)!.IsFavorite);
+    }
+
+    [Fact]
+    public void SetFavorite_ChangesOnlyTheFlag()
+    {
+        var dish = SaveDish("Salad", (SaveIngredient("Basil"), 5m));
+
+        Dishes.SetFavorite(dish.Id, true);
+
+        var loaded = Dishes.GetById(dish.Id)!;
+        Assert.True(loaded.IsFavorite);
+        Assert.Equal(("Salad", 1), (loaded.Name, loaded.Ingredients.Count));
+    }
+
+    [Fact]
+    public void LastEaten_IsLatestPlanOnOrBeforeTheDay_LeftoversIncluded()
+    {
+        var soup = SaveDish("Soup");
+        var salad = SaveDish("Salad");
+        var stew = SaveDish("Stew");
+        var day = new DateOnly(2026, 12, 30);
+        SavePlan(day.AddDays(-5), new MealDish(soup), new MealDish(salad));
+        SavePlan(day.AddDays(-2), new MealDish(soup, isLeftover: true));
+        SavePlan(day.AddDays(1), new MealDish(salad), new MealDish(stew));
+
+        var lastEaten = Dishes.LastEaten(day);
+
+        Assert.Equal(day.AddDays(-2), lastEaten[soup.Id]);
+        Assert.Equal(day.AddDays(-5), lastEaten[salad.Id]);
+        Assert.False(lastEaten.ContainsKey(stew.Id));
+    }
+
+    private void SavePlan(DateOnly date, params MealDish[] dishes) =>
+        Plans.Upsert(new Plan(Guid.NewGuid(), date, [new Meal(Guid.NewGuid(), Dinner, dishes)]));
 }

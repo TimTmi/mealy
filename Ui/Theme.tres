@@ -104,6 +104,64 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxEmpty" id="TileButtonNormal"]
+content_margin_left = 6.0
+content_margin_top = 12.0
+content_margin_right = 6.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="TileButtonHover"]
+content_margin_left = 6.0
+content_margin_top = 12.0
+content_margin_right = 6.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 1, 1, 0.06)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="TileButtonPressed"]
+content_margin_left = 6.0
+content_margin_top = 12.0
+content_margin_right = 6.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 1, 1, 0.12)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="IconBox"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0.22)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="TileDropdown"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.235, 0.224, 0.2, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.353, 0.333, 0.298, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 12
+shadow_offset = Vector2(0, 4)
+
 [sub_resource type="StyleBoxEmpty" id="LibraryPanel"]
 content_margin_top = 8.0
 
@@ -296,7 +354,7 @@ expand_margin_bottom = -6.0
 [sub_resource type="StyleBoxFlat" id="Tile"]
 content_margin_left = 12.0
 content_margin_top = 12.0
-content_margin_right = 0.0
+content_margin_right = 6.0
 content_margin_bottom = 12.0
 bg_color = Color(0.18, 0.169, 0.149, 1)
 border_width_left = 1
@@ -325,7 +383,7 @@ corner_radius_bottom_left = 12
 [sub_resource type="StyleBoxFlat" id="TileTinted"]
 content_margin_left = 12.0
 content_margin_top = 12.0
-content_margin_right = 0.0
+content_margin_right = 6.0
 content_margin_bottom = 12.0
 bg_color = Color(1, 1, 1, 0.16)
 border_width_left = 1
@@ -398,7 +456,7 @@ color = Color(1, 1, 1, 0.1)
 
 [sub_resource type="StyleBoxLine" id="TileDivider"]
 color = Color(1, 1, 1, 0.1)
-grow_end = -12.0
+grow_end = -6.0
 
 [sub_resource type="StyleBoxLine" id="VDivider"]
 color = Color(1, 1, 1, 0.1)
@@ -469,8 +527,13 @@ DayToday/styles/focus = SubResource("LineEditFocus")
 DayToday/styles/panel = SubResource("DayToday")
 ErrorLabel/base_type = &"Label"
 ErrorLabel/colors/font_color = Color(0.949, 0.545, 0.51, 1)
-HSeparator/constants/separation = 1
+HSeparator/constants/separation = 13
 HSeparator/styles/separator = SubResource("Divider")
+DetailGrid/base_type = &"GridContainer"
+DetailGrid/constants/h_separation = 12
+DetailGrid/constants/v_separation = 6
+IconBox/base_type = &"PanelContainer"
+IconBox/styles/panel = SubResource("IconBox")
 IconButton/base_type = &"Button"
 IconButton/colors/icon_focus_color = Color(0.639, 0.62, 0.58, 1)
 IconButton/colors/icon_hover_color = Color(0.925, 0.91, 0.882, 1)
@@ -483,6 +546,12 @@ IconButton/styles/hover = SubResource("IconButtonHover")
 IconButton/styles/hover_pressed = SubResource("IconButtonPressed")
 IconButton/styles/normal = SubResource("IconButtonNormal")
 IconButton/styles/pressed = SubResource("IconButtonPressed")
+TileButtonAccent/base_type = &"TileButton"
+TileButtonAccent/colors/icon_focus_color = Color(0.961, 0.773, 0.259, 1)
+TileButtonAccent/colors/icon_hover_color = Color(0.961, 0.773, 0.259, 1)
+TileButtonAccent/colors/icon_hover_pressed_color = Color(0.961, 0.773, 0.259, 1)
+TileButtonAccent/colors/icon_normal_color = Color(0.961, 0.773, 0.259, 1)
+TileButtonAccent/colors/icon_pressed_color = Color(0.961, 0.773, 0.259, 1)
 Label/colors/font_color = Color(0.925, 0.91, 0.882, 1)
 LibraryTabs/base_type = &"TabContainer"
 LibraryTabs/colors/font_hovered_color = Color(0.925, 0.91, 0.882, 1)
@@ -583,9 +652,19 @@ SwatchNone/styles/pressed = SubResource("SwatchNone")
 Tile/base_type = &"PanelContainer"
 Tile/styles/focus = SubResource("LineEditFocus")
 Tile/styles/panel = SubResource("Tile")
+TileDropdown/base_type = &"PanelContainer"
+TileDropdown/styles/panel = SubResource("TileDropdown")
 TileGrid/base_type = &"GridContainer"
 TileGrid/constants/h_separation = 8
 TileGrid/constants/v_separation = 8
+TileLayout/base_type = &"HBoxContainer"
+TileLayout/constants/separation = 16
+TileButton/base_type = &"IconButton"
+TileButton/styles/disabled = SubResource("TileButtonNormal")
+TileButton/styles/hover = SubResource("TileButtonHover")
+TileButton/styles/hover_pressed = SubResource("TileButtonPressed")
+TileButton/styles/normal = SubResource("TileButtonNormal")
+TileButton/styles/pressed = SubResource("TileButtonPressed")
 TileDivider/base_type = &"HSeparator"
 TileDivider/styles/separator = SubResource("TileDivider")
 TileTinted/base_type = &"PanelContainer"

@@ -8,14 +8,19 @@ using mealy.Repositories;
 namespace mealy.Ui;
 
 /// <summary>
-/// Dishes card: search, category filter and sort come from outside. Deletes inline; adding and editing are asked
-/// of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18) a tile click raises
+/// Dishes card: search, category and favourites filters come from outside; sorts by name, category or last eaten
+/// (D19). Deletes inline and stars favourites on the tile; adding and editing are asked of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18) a tile click raises
 /// <see cref="Picked"/>, tiles show how often each dish was picked (<see cref="Counts"/>) with a minus that raises
 /// <see cref="Unpicked"/>, and nothing is added, edited or deleted.
 /// </summary>
 public partial class DishList : PanelContainer
 {
     private static readonly PackedScene RowScene = GD.Load<PackedScene>("res://Ui/DishRow.tscn");
+
+    // Sort menu items; the index is the item id.
+    private static readonly string[] SortNames = ["Name", "Category", "Last eaten"];
+    private const int ByCategory = 1;
+    private const int ByLastEaten = 2;
 
     private Button _add = null!;
     private Label _notice = null!;
@@ -24,9 +29,11 @@ public partial class DishList : PanelContainer
     private InlineRows<DishRow> _rows = null!;
 
     private IReadOnlyList<Dish> _items = [];
+    private IReadOnlyDictionary<Guid, DateOnly> _lastEaten = new Dictionary<Guid, DateOnly>();
     private string _search = "";
     private Guid? _categoryFilter;
-    private bool _sortByCategory;
+    private bool _favoritesOnly;
+    private int _sort;
     private bool _picking;
     private IReadOnlyDictionary<Guid, int> _counts = new Dictionary<Guid, int>();
 
@@ -41,9 +48,17 @@ public partial class DishList : PanelContainer
     {
         _add = GetNode<Button>("Layout/Header/Add");
         _add.Pressed += () => AddRequested?.Invoke();
-        GetNode<Button>("Layout/Header/Sort").Toggled += byCategory =>
+        var sort = GetNode<MenuButton>("Layout/Header/Sort");
+        var menu = sort.GetPopup();
+        for (var i = 0; i < SortNames.Length; i++)
+            menu.AddRadioCheckItem(SortNames[i], i);
+        menu.SetItemChecked(0, true);
+        menu.IdPressed += id =>
         {
-            _sortByCategory = byCategory;
+            _sort = (int)id;
+            for (var i = 0; i < SortNames.Length; i++)
+                menu.SetItemChecked(i, i == _sort);
+            sort.Text = SortNames[_sort];
             _rows.QueueRender();
         };
         _notice = GetNode<Label>("Layout/Notice");
@@ -97,12 +112,21 @@ public partial class DishList : PanelContainer
         }
     }
 
+    public bool FavoritesOnly
+    {
+        set
+        {
+            _favoritesOnly = value;
+            _rows.QueueRender();
+        }
+    }
+
     /// <summary>Reloads the dishes (their ingredients and categories may have changed elsewhere).</summary>
     public void Reload(bool canAdd)
     {
         _add.Disabled = !canAdd;
         _notice.Visible = !canAdd && !_picking;
-        _items = App.Dishes.GetAll();
+        LoadItems();
         SetError("");
         _rows.QueueRender();
     }
@@ -119,7 +143,7 @@ public partial class DishList : PanelContainer
     /// <summary>After the editor saved <paramref name="dish"/>: reloads and focuses it.</summary>
     public void ShowSaved(Guid dish)
     {
-        _items = App.Dishes.GetAll();
+        LoadItems();
         SetError("");
         _rows.Finish(focus: dish);
     }
@@ -128,6 +152,7 @@ public partial class DishList : PanelContainer
     {
         if (id is not { } itemId)
             return;
+        row.FavoriteToggled += () => ToggleFavorite(itemId);
         if (_picking)
         {
             row.Picking = true;
@@ -139,6 +164,24 @@ public partial class DishList : PanelContainer
 
         row.EditRequested += () => EditRequested?.Invoke(itemId);
         row.DeleteConfirmed += ConfirmDelete;
+    }
+
+    private void ToggleFavorite(Guid id)
+    {
+        if (Find(id) is not { } dish)
+            return;
+        App.Dishes.SetFavorite(id, !dish.IsFavorite);
+        LoadItems();
+        if (_favoritesOnly)
+            _rows.QueueRender(); // it may leave the list
+        else
+            _rows.Refresh(); // in place, keeping focus on the star
+    }
+
+    private void LoadItems()
+    {
+        _items = App.Dishes.GetAll();
+        _lastEaten = App.Dishes.LastEaten(PlanDates.Today);
     }
 
     private void ConfirmDelete()
@@ -155,7 +198,7 @@ public partial class DishList : PanelContainer
             return;
         }
 
-        _items = App.Dishes.GetAll();
+        LoadItems();
         SetError("");
         _rows.Finish();
     }
@@ -168,14 +211,21 @@ public partial class DishList : PanelContainer
 
     private Dish? Find(Guid id) => _items.FirstOrDefault(d => d.Id == id);
 
-    // The repository orders by name; a stable sort by category keeps names in order within one.
-    private IEnumerable<Dish> Ordered() =>
-        _sortByCategory ? _items.OrderBy(d => d.Category.Name, StringComparer.CurrentCultureIgnoreCase) : _items;
+    // The repository orders by name; stable sorts keep names in order within a category or a day.
+    // Most recently eaten first; never eaten last.
+    private IEnumerable<Dish> Ordered() => _sort switch
+    {
+        ByCategory => _items.OrderBy(d => d.Category.Name, StringComparer.CurrentCultureIgnoreCase),
+        ByLastEaten => _items.OrderByDescending(d => _lastEaten.GetValueOrDefault(d.Id, DateOnly.MinValue)),
+        _ => _items,
+    };
 
     // The search matches the dish's name or any of its ingredients' (D16).
     private bool Matches(Guid id)
     {
-        if (Find(id) is not { } dish || (_categoryFilter != null && dish.Category.Id != _categoryFilter))
+        if (Find(id) is not { } dish
+            || (_categoryFilter != null && dish.Category.Id != _categoryFilter)
+            || (_favoritesOnly && !dish.IsFavorite))
             return false;
         var search = _search.Trim();
         return dish.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
@@ -188,13 +238,16 @@ public partial class DishList : PanelContainer
         if (dish.Id == _rows.Target && _rows.Mode == InlineMode.ConfirmingDelete)
             row.ShowDeleteConfirm(dish);
         else
-            row.ShowItem(dish);
+            row.ShowItem(dish, _lastEaten.TryGetValue(dish.Id, out var eaten) ? eaten : null);
         row.ShowCount(_picking ? _counts.GetValueOrDefault(dish.Id) : 0);
     }
 
     private void UpdateEmpty()
     {
-        _empty.Text = _items.Count == 0 ? "No dishes yet." : "No matches.";
+        _empty.Text =
+            _items.Count == 0 ? "No dishes yet."
+            : _favoritesOnly && !_items.Any(d => d.IsFavorite) ? "No favourites yet. Star a dish to add it."
+            : "No matches.";
         _empty.Visible = _rows.IsEmpty;
     }
 }

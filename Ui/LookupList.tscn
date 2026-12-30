@@ -53,4 +53,4 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"TileGrid"
 script = ExtResource("9_grid")
-MinTileWidth = 200.0
+MinTileWidth = 240.0

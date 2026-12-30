@@ -53,6 +53,17 @@ public static class LookupStyle
         tile.SelfModulate = color ?? Godot.Colors.White;
     }
 
+    /// <summary>
+    /// Shows a tile's icon in its rounded box (<c>IconBox</c>), the box filled in the same colour as the tile; the box
+    /// hides when there is no icon.
+    /// </summary>
+    public static void ShowIcon(Control box, TextureRect view, string? iconKey, string? colorKey)
+    {
+        ShowIcon(view, iconKey, colorKey);
+        box.Visible = view.Visible;
+        box.SelfModulate = ColorOf(colorKey) ?? Godot.Colors.White;
+    }
+
     /// <summary>Shows a lookup's icon, in its colour; hidden when there is none.</summary>
     public static void ShowIcon(TextureRect view, string? iconKey, string? colorKey)
     {

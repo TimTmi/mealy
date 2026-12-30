@@ -15,12 +15,19 @@ theme_type_variation = &"CardLayout"
 
 [node name="Header" type="HBoxContainer" parent="Layout" unique_id=1356117005]
 layout_mode = 2
+theme_type_variation = &"TileLayout"
 
-[node name="Icon" type="TextureRect" parent="Layout/Header" unique_id=1830902454]
+[node name="IconBox" type="PanelContainer" parent="Layout/Header" unique_id=1476203958]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"IconBox"
+
+[node name="Icon" type="TextureRect" parent="Layout/Header/IconBox" unique_id=1830902454]
+unique_name_in_owner = true
+layout_mode = 2
 stretch_mode = 5
 
 [node name="Type" type="Label" parent="Layout/Header" unique_id=1567045616]
@@ -35,7 +42,7 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Remove meal"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("2_remove")
 
 [node name="Divider" type="HSeparator" parent="Layout" unique_id=8809228]

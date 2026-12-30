@@ -22,7 +22,9 @@ public static class PlanDates
     /// <summary>"30/12": day then month, numbers only.</summary>
     public static string Numeric(DateOnly date) => date.ToString("dd/MM", English);
 
+    /// <summary>"30/12/2026".</summary>
+    public static string Full(DateOnly date) => date.ToString("dd/MM/yyyy", English);
+
     /// <summary>"28/12/2026 – 03/01/2027".</summary>
-    public static string Week(DateOnly start) =>
-        $"{start.ToString("dd/MM/yyyy", English)} – {start.AddDays(6).ToString("dd/MM/yyyy", English)}";
+    public static string Week(DateOnly start) => $"{Full(start)} – {Full(start.AddDays(6))}";
 }

@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 8;
+    public const int SchemaVersion = 9;
 
     public SqliteConnection Connection { get; }
 
@@ -91,6 +91,11 @@ public sealed class Database : IDisposable
         if (version < 8)
         {
             Execute(SchemaV8);
+        }
+
+        if (version < 9)
+        {
+            Execute(SchemaV9);
         }
 
         if (version < SchemaVersion)
@@ -292,6 +297,10 @@ public sealed class Database : IDisposable
                 name) - 1 AS position
             FROM meal_type) AS o
         WHERE o.id = meal_type.id;
+        """;
+
+    private const string SchemaV9 = """
+        ALTER TABLE dish ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1));
         """;
 
     // Frozen v6 step, run before SchemaV6: the same renaming as RenameDuplicateIngredientsV3, for dishes.

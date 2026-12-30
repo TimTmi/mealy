@@ -7,15 +7,18 @@ using mealy.Ingredients;
 namespace mealy.Ui;
 
 /// <summary>
-/// Ingredient tile: name, plus unit · category while expanded; edits name, unit and category in place. Drawn in
+/// Ingredient tile: name; expanding opens its dropdown with its category and unit (icon, label, value on the right); edits name, unit and category in place. Drawn in
 /// its category's colour and icon (D14); while editing, in the picked category's.
 /// </summary>
 public partial class IngredientRow : InlineRow
 {
+    private Control _iconBox = null!;
     private TextureRect _icon = null!;
     private Control _view = null!;
     private Label _name = null!;
-    private Label _detail = null!;
+    private Control _dropdown = null!;
+    private Label _categoryName = null!;
+    private Label _unitName = null!;
     private Control _fields = null!;
     private LineEdit _nameEdit = null!;
     private OptionButton _unit = null!;
@@ -32,10 +35,13 @@ public partial class IngredientRow : InlineRow
 
     public override void _Ready()
     {
+        _iconBox = GetNode<Control>("%IconBox");
         _icon = GetNode<TextureRect>("%Icon");
         _view = GetNode<Control>("%View");
         _name = GetNode<Label>("%Name");
-        _detail = GetNode<Label>("%Detail");
+        _dropdown = GetNode<Control>("%Dropdown");
+        _categoryName = GetNode<Label>("%CategoryName");
+        _unitName = GetNode<Label>("%UnitName");
         _fields = GetNode<Control>("%Fields");
         _nameEdit = GetNode<LineEdit>("%NameEdit");
         _unit = GetNode<OptionButton>("%Unit");
@@ -53,12 +59,13 @@ public partial class IngredientRow : InlineRow
 
     protected override void Submit() => Submitted?.Invoke(Draft());
 
-    protected override void ShowExpanded(bool expanded) => _detail.Visible = expanded;
+    protected override Control Dropdown => _dropdown;
 
     public void ShowItem(Ingredient ingredient)
     {
         SetContent(editing: false, confirming: false, ingredient.Name);
-        _detail.Text = $"{ingredient.Unit.Name} · {ingredient.Category.Name}";
+        _categoryName.Text = ingredient.Category.Name;
+        _unitName.Text = ingredient.Unit.Name;
         ShowStyle(ingredient.Category, icon: true);
     }
 
@@ -84,7 +91,7 @@ public partial class IngredientRow : InlineRow
     private void ShowStyle(IngredientCategory? category, bool icon)
     {
         LookupStyle.Tint(this, category?.Color);
-        LookupStyle.ShowIcon(_icon, icon ? category?.Icon : null, category?.Color);
+        LookupStyle.ShowIcon(_iconBox, _icon, icon ? category?.Icon : null, category?.Color);
     }
 
     private void SetContent(bool editing, bool confirming, string label)

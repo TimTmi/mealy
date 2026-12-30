@@ -18,7 +18,7 @@ public partial class App : Control
     public IRepository<DishCategory> DishCategories { get; private set; } = null!;
     public IOrderedRepository<MealType> MealTypes { get; private set; } = null!;
     public IRepository<Ingredient> Ingredients { get; private set; } = null!;
-    public IRepository<Dish> Dishes { get; private set; } = null!;
+    public DishRepository Dishes { get; private set; } = null!;
     public IRepository<Plan> Plans { get; private set; } = null!;
 
     public override void _EnterTree()
