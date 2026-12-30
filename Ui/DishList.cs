@@ -9,7 +9,7 @@ namespace mealy.Ui;
 
 /// <summary>
 /// Dishes card: search, category and favourites filters come from outside; sorts by name, category or last eaten
-/// (D19). Deletes inline and stars favourites on the tile; adding and editing are asked of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18)
+/// (D19), ascending or descending. Deletes inline and stars favourites on the tile; adding and editing are asked of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18)
 /// nothing is added, edited or deleted: tiles show how often each dish was picked (<see cref="Counts"/>), and an
 /// expanded tile a plus that raises <see cref="Picked"/> and a minus that raises <see cref="Unpicked"/>.
 /// </summary>
@@ -21,6 +21,11 @@ public partial class DishList : PanelContainer
     private static readonly string[] SortNames = ["Name", "Category", "Last eaten"];
     private const int ByCategory = 1;
     private const int ByLastEaten = 2;
+    private const int Ascending = 10;
+    private const int Descending = 11;
+
+    private static readonly Texture2D AscendingIcon = GD.Load<Texture2D>("res://Icons/ArrowUpNarrowWide.svg");
+    private static readonly Texture2D DescendingIcon = GD.Load<Texture2D>("res://Icons/ArrowDownWideNarrow.svg");
 
     private Button _add = null!;
     private Label _summary = null!;
@@ -36,6 +41,7 @@ public partial class DishList : PanelContainer
     private Guid? _categoryFilter;
     private bool _favoritesOnly;
     private int _sort;
+    private bool _descending;
     private bool _picking;
     private IReadOnlyDictionary<Guid, int> _counts = new Dictionary<Guid, int>();
 
@@ -56,15 +62,19 @@ public partial class DishList : PanelContainer
         var menu = sort.GetPopup();
         for (var i = 0; i < SortNames.Length; i++)
             menu.AddRadioCheckItem(SortNames[i], i);
-        menu.SetItemChecked(0, true);
+        menu.AddSeparator();
+        menu.AddRadioCheckItem("", Ascending);
+        menu.AddRadioCheckItem("", Descending);
         menu.IdPressed += id =>
         {
-            _sort = (int)id;
-            for (var i = 0; i < SortNames.Length; i++)
-                menu.SetItemChecked(i, i == _sort);
-            sort.Text = SortNames[_sort];
+            if (id is Ascending or Descending)
+                _descending = id == Descending;
+            else
+                _sort = (int)id;
+            ShowSort(sort);
             _rows.QueueRender();
         };
+        ShowSort(sort);
         _notice = GetNode<Label>("Layout/Notice");
         _error = GetNode<Label>("Layout/Error");
         _empty = GetNode<Label>("Layout/Empty");
@@ -216,6 +226,23 @@ public partial class DishList : PanelContainer
         _rows.Finish();
     }
 
+    private void ShowSort(MenuButton sort)
+    {
+        var menu = sort.GetPopup();
+        for (var i = 0; i < SortNames.Length; i++)
+            menu.SetItemChecked(menu.GetItemIndex(i), i == _sort);
+        var (ascending, descending) = _sort == ByLastEaten
+            ? ("Longest ago first", "Most recent first")
+            : ("A to Z", "Z to A");
+        menu.SetItemText(menu.GetItemIndex(Ascending), ascending);
+        menu.SetItemText(menu.GetItemIndex(Descending), descending);
+        menu.SetItemChecked(menu.GetItemIndex(Ascending), !_descending);
+        menu.SetItemChecked(menu.GetItemIndex(Descending), _descending);
+        sort.Text = SortNames[_sort];
+        sort.Icon = _descending ? DescendingIcon : AscendingIcon;
+        sort.TooltipText = $"Sort: {SortNames[_sort]}, {(_descending ? descending : ascending).ToLowerInvariant()}";
+    }
+
     private void SetError(string text)
     {
         _error.Text = text;
@@ -224,14 +251,17 @@ public partial class DishList : PanelContainer
 
     private Dish? Find(Guid id) => _items.FirstOrDefault(d => d.Id == id);
 
-    // The repository orders by name; stable sorts keep names in order within a category or a day.
-    // Most recently eaten first; never eaten last.
+    // The repository orders by name; stable sorts keep names A to Z within a category or a day, either way.
+    // Never eaten counts as longest ago.
     private IEnumerable<Dish> Ordered() => _sort switch
     {
-        ByCategory => _items.OrderBy(d => d.Category.Name, StringComparer.CurrentCultureIgnoreCase),
-        ByLastEaten => _items.OrderByDescending(d => _lastEaten.GetValueOrDefault(d.Id, DateOnly.MinValue)),
-        _ => _items,
+        ByCategory => Sort(d => d.Category.Name, StringComparer.CurrentCultureIgnoreCase),
+        ByLastEaten => Sort(d => _lastEaten.GetValueOrDefault(d.Id, DateOnly.MinValue), Comparer<DateOnly>.Default),
+        _ => Sort(d => d.Name, StringComparer.CurrentCultureIgnoreCase),
     };
+
+    private IEnumerable<Dish> Sort<TKey>(Func<Dish, TKey> key, IComparer<TKey> comparer) =>
+        _descending ? _items.OrderByDescending(key, comparer) : _items.OrderBy(key, comparer);
 
     // The search matches the dish's name or any of its ingredients' (D16).
     private bool Matches(Guid id)
