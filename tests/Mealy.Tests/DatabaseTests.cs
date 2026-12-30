@@ -10,8 +10,13 @@ public sealed class DatabaseTests : IDisposable
     private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
     private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
 
-    // Back to before v8: meal types have no order.
-    private const string UndoV8 = """
+    // Back to before v9: dishes can't be favourites.
+    private const string UndoV9 = """
+        ALTER TABLE dish DROP COLUMN is_favorite;
+        """;
+
+    // Back to before v8: also meal types have no order.
+    private const string UndoV8 = UndoV9 + """
         ALTER TABLE meal_type DROP COLUMN position;
         """;
 
@@ -99,7 +104,7 @@ public sealed class DatabaseTests : IDisposable
                 DROP INDEX ux_ingredient_name;
                 ALTER TABLE meal_dish DROP COLUMN is_leftover;
                 PRAGMA user_version = 1;
-                INSERT INTO dish VALUES ('{dishId}', 'Salad', '{MainId}');
+                INSERT INTO dish (id, name, category_id) VALUES ('{dishId}', 'Salad', '{MainId}');
                 INSERT INTO plan VALUES ('{Guid.NewGuid()}', '2026-11-18');
                 INSERT INTO meal SELECT '{mealId}', id, 0, '641bdf6d-06cf-49a9-8f21-a39b03fe860b' FROM plan;
                 INSERT INTO meal_dish VALUES ('{mealId}', 0, '{dishId}');
@@ -195,7 +200,7 @@ public sealed class DatabaseTests : IDisposable
             Execute(db, UndoV6);
             Execute(db, "PRAGMA user_version = 5;");
             foreach (var name in new[] { "Pho", "pho", "Pho (2)", "Curry", "PHO" })
-                Execute(db, $"INSERT INTO dish VALUES ('{Guid.NewGuid()}', '{name}', '{MainId}')");
+                Execute(db, $"INSERT INTO dish (id, name, category_id) VALUES ('{Guid.NewGuid()}', '{name}', '{MainId}')");
         }
 
         using var migrated = new Database(_path);
@@ -204,7 +209,7 @@ public sealed class DatabaseTests : IDisposable
             ["Pho", "pho (3)", "Pho (2)", "Curry", "PHO (4)"],
             Names(migrated, "SELECT name FROM dish ORDER BY rowid LIMIT 5")); // the v7 seed follows
         Assert.Throws<SqliteException>(() =>
-            Execute(migrated, $"INSERT INTO dish VALUES ('{Guid.NewGuid()}', 'CURRY', '{MainId}')"));
+            Execute(migrated, $"INSERT INTO dish (id, name, category_id) VALUES ('{Guid.NewGuid()}', 'CURRY', '{MainId}')"));
     }
 
     [Fact]
@@ -218,7 +223,7 @@ public sealed class DatabaseTests : IDisposable
             // Bacon, Soy sauce with its unit tbsp, and the Soup category.
             Execute(db, UndoV7);
             Execute(db, $"""
-                INSERT INTO dish VALUES ('{omeletteId}', 'omelette', '{MainId}');
+                INSERT INTO dish (id, name, category_id) VALUES ('{omeletteId}', 'omelette', '{MainId}');
                 DELETE FROM ingredient WHERE name IN ('Salt', 'Bacon', 'Soy sauce');
                 INSERT INTO ingredient VALUES ('{saltId}', 'salt', '{GramId}', '{ProduceId}');
                 DELETE FROM unit WHERE name = 'tbsp';
@@ -286,7 +291,7 @@ public sealed class DatabaseTests : IDisposable
         var mealId = Guid.NewGuid();
         InsertIngredient(db, ingredientId, GramId);
         Execute(db, $"""
-            INSERT INTO dish VALUES ('{dishId}', 'Salad', '{MainId}');
+            INSERT INTO dish (id, name, category_id) VALUES ('{dishId}', 'Salad', '{MainId}');
             INSERT INTO dish_ingredient VALUES ('{dishId}', 0, '{ingredientId}', '150.5');
             INSERT INTO plan VALUES ('{planId}', '2026-11-18');
             INSERT INTO meal VALUES ('{mealId}', '{planId}', 0, '641bdf6d-06cf-49a9-8f21-a39b03fe860b');
@@ -366,6 +371,22 @@ public sealed class DatabaseTests : IDisposable
             ["Breakfast", "Midday", "Dinner", "Brunch", "Supper"],
             Names(migrated, "SELECT name FROM meal_type ORDER BY position"));
         Assert.Equal(4, Scalar<long>(migrated, "SELECT max(position) FROM meal_type"));
+    }
+
+    [Fact]
+    public void OpeningV8Database_KeepsDishes_NoneFavourite()
+    {
+        int dishes;
+        using (var db = new Database(_path))
+        {
+            Execute(db, UndoV9 + "PRAGMA user_version = 8;");
+            dishes = (int)Scalar<long>(db, "SELECT count(*) FROM dish");
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(dishes, Scalar<long>(migrated, "SELECT count(*) FROM dish WHERE is_favorite = 0"));
+        Assert.True(dishes > 0);
     }
 
     private static void InsertIngredient(Database db, Guid id, string unitId) =>

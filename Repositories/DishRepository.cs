@@ -23,10 +23,12 @@ public sealed class DishRepository(
         {
             db.Execute(
                 """
-                INSERT INTO dish (id, name, category_id) VALUES ($id, $name, $category)
-                ON CONFLICT (id) DO UPDATE SET name = excluded.name, category_id = excluded.category_id
+                INSERT INTO dish (id, name, category_id, is_favorite) VALUES ($id, $name, $category, $favorite)
+                ON CONFLICT (id) DO UPDATE SET
+                    name = excluded.name, category_id = excluded.category_id, is_favorite = excluded.is_favorite
                 """,
-                ("$id", entity.Id), ("$name", entity.Name), ("$category", entity.Category.Id));
+                ("$id", entity.Id), ("$name", entity.Name), ("$category", entity.Category.Id),
+                ("$favorite", entity.IsFavorite));
         }
         catch (SqliteException e) when (SqliteErrors.IsUnique(e))
         {
@@ -61,12 +63,33 @@ public sealed class DishRepository(
         }
     }
 
+    /// <summary>Marks the dish a favourite or not, leaving the rest of it as stored; a missing id does nothing.</summary>
+    public void SetFavorite(Guid id, bool isFavorite) =>
+        db.Execute("UPDATE dish SET is_favorite = $favorite WHERE id = $id", ("$id", id), ("$favorite", isFavorite));
+
+    /// <summary>
+    /// Each dish's latest plan date on or before <paramref name="day"/>, leftovers included (eating counts, D19).
+    /// Dishes never planned by then are missing.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, DateOnly> LastEaten(DateOnly day) =>
+        db.Query(
+            """
+            SELECT md.dish_id, max(p.date) FROM meal_dish md
+            JOIN meal m ON m.id = md.meal_id JOIN plan p ON p.id = m.plan_id
+            WHERE p.date <= $day GROUP BY md.dish_id
+            """,
+            r => (Dish: r.GetGuid(0), Date: r.GetFieldValue<DateOnly>(1)),
+            ("$day", day)).ToDictionary(r => r.Dish, r => r.Date);
+
     private List<Dish> Load(Guid? id)
     {
         (string, object?)[] parameters = id is null ? [] : [("$id", id.Value)];
         var dishes = db.Query(
-            $"SELECT id, name, category_id FROM dish {(id is null ? "" : "WHERE id = $id")} ORDER BY name COLLATE NOCASE",
-            r => (Id: r.GetGuid(0), Name: r.GetString(1), CategoryId: r.GetGuid(2)),
+            $"""
+            SELECT id, name, category_id, is_favorite FROM dish
+            {(id is null ? "" : "WHERE id = $id")} ORDER BY name COLLATE NOCASE
+            """,
+            r => (Id: r.GetGuid(0), Name: r.GetString(1), CategoryId: r.GetGuid(2), IsFavorite: r.GetBoolean(3)),
             parameters);
         var amounts = db.Query(
             $"""
@@ -83,7 +106,8 @@ public sealed class DishRepository(
                 d.Id,
                 d.Name,
                 amounts[d.Id].Select(a => new IngredientAmount(ingredient(a.IngredientId), a.Amount)).ToList(),
-                category(d.CategoryId)))
+                category(d.CategoryId),
+                d.IsFavorite))
             .ToList();
     }
 }
