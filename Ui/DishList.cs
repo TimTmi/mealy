@@ -9,7 +9,7 @@ namespace mealy.Ui;
 
 /// <summary>
 /// Dishes card: search, category and favourites filters come from outside; sorts by name, category or last eaten
-/// (D19), ascending or descending. Deletes inline and stars favourites on the tile; adding and editing are asked of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18)
+/// (D19), ascending or descending; by last eaten, under headings for how long ago ("Last week", "Never"). Deletes inline and stars favourites on the tile; adding and editing are asked of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18)
 /// nothing is added, edited or deleted: tiles show how often each dish was picked (<see cref="Counts"/>), and an
 /// expanded tile a plus that raises <see cref="Picked"/> and a minus that raises <see cref="Unpicked"/>.
 /// </summary>
@@ -85,7 +85,8 @@ public partial class DishList : PanelContainer
             wire: Wire,
             show: ShowRow,
             modeChanged: () => SetError(""),
-            rowsChanged: UpdateEmpty);
+            rowsChanged: UpdateEmpty,
+            heading: Heading);
     }
 
     public bool Picking
@@ -262,6 +263,11 @@ public partial class DishList : PanelContainer
 
     private IEnumerable<Dish> Sort<TKey>(Func<Dish, TKey> key, IComparer<TKey> comparer) =>
         _descending ? _items.OrderByDescending(key, comparer) : _items.OrderBy(key, comparer);
+
+    // Sorted by last eaten, dishes are grouped by how long ago that was.
+    private string? Heading(Guid id) => _sort == ByLastEaten
+        ? PlanDates.Ago(_lastEaten.TryGetValue(id, out var eaten) ? eaten : null, PlanDates.Today)
+        : null;
 
     // The search matches the dish's name or any of its ingredients' (D16).
     private bool Matches(Guid id)
