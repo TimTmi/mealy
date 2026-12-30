@@ -12,36 +12,46 @@ script = ExtResource("1_day")
 [node name="Layout" type="VBoxContainer" parent="." unique_id=1649178567]
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"CardLayout"
+theme_override_constants/separation = 0
 
-[node name="Header" type="HBoxContainer" parent="Layout" unique_id=634088844]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Weekday" type="Label" parent="Layout/Header" unique_id=576999113]
+[node name="Band" type="PanelContainer" parent="Layout" unique_id=1730492215]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DayHeader"
 
-[node name="Separator" type="VSeparator" parent="Layout/Header" unique_id=968107544]
+[node name="Header" type="HBoxContainer" parent="Layout/Band" unique_id=634088844]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Date" type="Label" parent="Layout/Header" unique_id=363066704]
+[node name="Weekday" type="Label" parent="Layout/Band/Header" unique_id=576999113]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"DayTitle"
 
-[node name="Divider" type="HSeparator" parent="Layout" unique_id=1945097447]
+[node name="Separator" type="VSeparator" parent="Layout/Band/Header" unique_id=968107544]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Meals" type="VBoxContainer" parent="Layout" unique_id=148658695]
+[node name="Date" type="Label" parent="Layout/Band/Header" unique_id=363066704]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"MutedLabel"
+
+[node name="Body" type="MarginContainer" parent="Layout" unique_id=1288731906]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DayBody"
+
+[node name="Meals" type="VBoxContainer" parent="Layout/Body" unique_id=148658695]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"CardLayout"
 
-[node name="Empty" type="Label" parent="Layout" unique_id=297276541]
+[node name="Empty" type="Label" parent="Layout/Body" unique_id=297276541]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"

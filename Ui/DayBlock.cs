@@ -5,14 +5,15 @@ using mealy.Plans;
 namespace mealy.Ui;
 
 /// <summary>
-/// One day in the week view: weekday | dd/mm, then its meals with a divider before each, or "+ Plan this day".
-/// Today is highlighted by its colour (D18).
+/// One day in the week view: weekday | dd/mm on a header band, then its meals with a divider between each, or
+/// "+ Plan this day". Today is highlighted by its colour (D18).
 /// Read-only: a click or ui_accept raises <see cref="Pressed"/>, which opens the day editor.
 /// </summary>
 public partial class DayBlock : PanelContainer
 {
     private static readonly PackedScene MealScene = GD.Load<PackedScene>("res://Ui/DayMeal.tscn");
 
+    private Control _band = null!;
     private Label _weekday = null!;
     private Label _date = null!;
     private Container _meals = null!;
@@ -24,6 +25,7 @@ public partial class DayBlock : PanelContainer
 
     public override void _Ready()
     {
+        _band = GetNode<Control>("%Band");
         _weekday = GetNode<Label>("%Weekday");
         _date = GetNode<Label>("%Date");
         _meals = GetNode<Container>("%Meals");
@@ -51,7 +53,9 @@ public partial class DayBlock : PanelContainer
     public void ShowDay(DateOnly date, Plan? plan)
     {
         Date = date;
-        ThemeTypeVariation = date == PlanDates.Today ? "DayToday" : "Day";
+        var today = date == PlanDates.Today;
+        ThemeTypeVariation = today ? "DayToday" : "Day";
+        _band.ThemeTypeVariation = today ? "DayTodayHeader" : "DayHeader";
         _weekday.Text = PlanDates.Weekday(date);
         _date.Text = PlanDates.Numeric(date);
         var planned = plan is { Meals.Count: > 0 };
