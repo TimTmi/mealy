@@ -7,7 +7,7 @@ using mealy.Dishes;
 namespace mealy.Ui;
 
 /// <summary>
-/// Search box and category chips over the dishes card; Add and Edit swap the card for the dish editor (D16).
+/// Search box, a favourites chip and category chips over the dishes card; Add and Edit swap the card for the dish editor (D16).
 /// Reloads whenever it becomes visible. With <see cref="Picking"/> set it only browses: tiles raise
 /// <see cref="Picked"/> (the day editor's dish picker, D18).
 /// </summary>
@@ -19,6 +19,9 @@ public partial class DishesTab : VBoxContainer
     private DishEditor _editor = null!;
     private IReadOnlyList<DishCategory> _categories = [];
     private Guid? _category;
+    private bool _favoritesOnly;
+
+    private static readonly Texture2D Star = GD.Load<Texture2D>("res://Icons/Star.svg");
 
     [Export] public bool Picking { get; set; }
 
@@ -69,12 +72,30 @@ public partial class DishesTab : VBoxContainer
             child.QueueFree();
         }
 
+        // Narrows the category chosen below rather than being one of them (D19).
+        var favorites = new Button
+        {
+            Text = "Favourites",
+            Icon = Star,
+            ToggleMode = true,
+            ButtonPressed = _favoritesOnly,
+            ThemeTypeVariation = "Chip",
+        };
+        favorites.Toggled += pressed =>
+        {
+            _favoritesOnly = pressed;
+            _list.FavoritesOnly = pressed;
+        };
+        _chips.AddChild(favorites);
+        _chips.AddChild(new VSeparator());
+
         var group = new ButtonGroup();
         AddChip("All", null, null, group);
         foreach (var category in _categories)
             AddChip(category.Name, category.Id, LookupStyle.IconOf(category.Icon), group);
 
         _list.CategoryFilter = _category;
+        _list.FavoritesOnly = _favoritesOnly;
         _list.Reload(canAdd: _categories.Count > 0);
         if (_editor.Visible)
             _editor.Refresh(_categories, App.Ingredients.GetAll());

@@ -31,13 +31,13 @@ alignment = 0
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="Sort" type="Button" parent="Layout/Header" unique_id=2057305877]
+[node name="Sort" type="MenuButton" parent="Layout/Header" unique_id=2057305877]
 layout_mode = 2
-tooltip_text = "Sort by category, then name"
+tooltip_text = "Sort"
 theme_type_variation = &"Chip"
-toggle_mode = true
-text = "By category"
+text = "Name"
 icon = ExtResource("3_sort")
+flat = false
 
 [node name="Add" type="Button" parent="Layout/Header" unique_id=1444955756]
 layout_mode = 2

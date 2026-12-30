@@ -228,9 +228,11 @@ public partial class DishEditor : PanelContainer
         }
 
         var id = _id ?? Guid.NewGuid();
+        // Starred on a tile, maybe while this was open (D19): read as stored, not as opened.
+        var favorite = _id != null && App.Dishes.GetById(id)?.IsFavorite == true;
         try
         {
-            App.Dishes.Upsert(new Dish(id, name, amounts, category));
+            App.Dishes.Upsert(new Dish(id, name, amounts, category, favorite));
         }
         catch (DuplicateEntityException)
         {

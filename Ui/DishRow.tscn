@@ -6,6 +6,9 @@
 [ext_resource type="Texture2D" uid="uid://b2tejggskpmp8" path="res://Icons/Check.svg" id="4_confirm"]
 [ext_resource type="Texture2D" uid="uid://cenlw8kcy8j7i" path="res://Icons/X.svg" id="5_cancel"]
 [ext_resource type="Texture2D" uid="uid://mfly7gky51th" path="res://Icons/Minus.svg" id="6_unpick"]
+[ext_resource type="Texture2D" uid="uid://di7ieduvb5bee" path="res://Icons/Star.svg" id="7_favorite"]
+[ext_resource type="Texture2D" uid="uid://38e61lp75p3l" path="res://Icons/Tag.svg" id="8_category"]
+[ext_resource type="Texture2D" uid="uid://unxobciri3lo" path="res://Icons/Calendar.svg" id="9_eaten"]
 
 [node name="DishRow" type="PanelContainer" unique_id=405279968]
 size_flags_horizontal = 3
@@ -40,12 +43,77 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Detail" type="Label" parent="Layout/View" unique_id=139480024]
+[node name="Details" type="VBoxContainer" parent="Layout/View" unique_id=139480024]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Meta" type="GridContainer" parent="Layout/View/Details" unique_id=1629384751]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DetailGrid"
+columns = 3
+
+[node name="CategoryIcon" type="TextureRect" parent="Layout/View/Details/Meta" unique_id=1203948571]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("8_category")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.639, 0.62, 0.58, 1)
+
+[node name="CategoryKey" type="Label" parent="Layout/View/Details/Meta" unique_id=1572039486]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Category"
+
+[node name="Category" type="Label" parent="Layout/View/Details/Meta" unique_id=1948203715]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="EatenIcon" type="TextureRect" parent="Layout/View/Details/Meta" unique_id=1385920467]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("9_eaten")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.639, 0.62, 0.58, 1)
+
+[node name="EatenKey" type="Label" parent="Layout/View/Details/Meta" unique_id=1093725846]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Last eaten"
+
+[node name="Eaten" type="Label" parent="Layout/View/Details/Meta" unique_id=1620493857]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="Divider" type="HSeparator" parent="Layout/View/Details" unique_id=1820463917]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Amounts" type="GridContainer" parent="Layout/View/Details" unique_id=1394857206]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DetailGrid"
+columns = 3
+
+[node name="NoIngredients" type="Label" parent="Layout/View/Details" unique_id=1748392015]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-autowrap_mode = 3
+text = "No ingredients"
 
 [node name="Actions" type="HBoxContainer" parent="Layout" unique_id=968929749]
 layout_mode = 2
@@ -65,6 +133,13 @@ layout_mode = 2
 tooltip_text = "Take one out of the meal"
 theme_type_variation = &"TileButton"
 icon = ExtResource("6_unpick")
+
+[node name="Favorite" type="Button" parent="Layout/Actions" unique_id=1873402956]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Add to favourites"
+theme_type_variation = &"TileButton"
+icon = ExtResource("7_favorite")
 
 [node name="Edit" type="Button" parent="Layout/Actions" unique_id=1525083313]
 unique_name_in_owner = true
