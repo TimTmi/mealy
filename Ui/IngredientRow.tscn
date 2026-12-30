@@ -5,6 +5,8 @@
 [ext_resource type="Texture2D" uid="uid://bsd7wxg3pqkmn" path="res://Icons/Trash.svg" id="3_delete"]
 [ext_resource type="Texture2D" uid="uid://b2tejggskpmp8" path="res://Icons/Check.svg" id="4_confirm"]
 [ext_resource type="Texture2D" uid="uid://cenlw8kcy8j7i" path="res://Icons/X.svg" id="5_cancel"]
+[ext_resource type="Texture2D" uid="uid://38e61lp75p3l" path="res://Icons/Tag.svg" id="8_category"]
+[ext_resource type="Texture2D" uid="uid://bdsab6catselb" path="res://Icons/Unit.svg" id="9_unit"]
 
 [node name="IngredientRow" type="PanelContainer" unique_id=176848561]
 size_flags_horizontal = 3
@@ -38,13 +40,6 @@ alignment = 1
 [node name="Name" type="Label" parent="Layout/View" unique_id=754147301]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
-
-[node name="Detail" type="Label" parent="Layout/View" unique_id=258764278]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
 [node name="Fields" type="VBoxContainer" parent="Layout" unique_id=1540510408]
@@ -103,3 +98,58 @@ layout_mode = 2
 tooltip_text = "Cancel"
 theme_type_variation = &"TileButton"
 icon = ExtResource("5_cancel")
+
+[node name="Dropdown" type="PanelContainer" parent="." unique_id=1840395726]
+unique_name_in_owner = true
+visible = false
+top_level = true
+layout_mode = 2
+theme_type_variation = &"TileDropdown"
+
+[node name="Meta" type="GridContainer" parent="Dropdown" unique_id=1592048371]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DetailGrid"
+columns = 3
+
+[node name="CategoryIcon" type="TextureRect" parent="Dropdown/Meta" unique_id=1029384756]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("8_category")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.639, 0.62, 0.58, 1)
+
+[node name="CategoryKey" type="Label" parent="Dropdown/Meta" unique_id=1847562039]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Category"
+
+[node name="CategoryName" type="Label" parent="Dropdown/Meta" unique_id=1374859201]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="UnitIcon" type="TextureRect" parent="Dropdown/Meta" unique_id=1958473620]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("9_unit")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.639, 0.62, 0.58, 1)
+
+[node name="UnitKey" type="Label" parent="Dropdown/Meta" unique_id=1203849576]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Unit"
+
+[node name="UnitName" type="Label" parent="Dropdown/Meta" unique_id=1640382957]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2

@@ -6,15 +6,16 @@ using mealy.Dishes;
 namespace mealy.Ui;
 
 /// <summary>
-/// Dish tile: name and a favourite star; expanded, rows of icon, label and value on the right: its category and when
-/// it was last eaten, a divider, then its ingredients by ingredient category (category icon, name, amount). Edited in the dish editor, not in place. Drawn in its category's colour and icon (D14).
+/// Dish tile: icon, name and a favourite star; expanding opens its dropdown: rows of icon, label and value on the
+/// right for its category and when it was last eaten, a divider, then its ingredients by ingredient category
+/// (category icon, name, amount). Edited in the dish editor, not in place. Drawn in its category's colour and icon (D14).
 /// </summary>
 public partial class DishRow : InlineRow
 {
     private Control _iconBox = null!;
     private TextureRect _icon = null!;
     private Label _name = null!;
-    private Control _details = null!;
+    private Control _dropdown = null!;
     private Label _category = null!;
     private Label _eaten = null!;
     private GridContainer _amounts = null!;
@@ -37,7 +38,7 @@ public partial class DishRow : InlineRow
         _iconBox = GetNode<Control>("%IconBox");
         _icon = GetNode<TextureRect>("%Icon");
         _name = GetNode<Label>("%Name");
-        _details = GetNode<Control>("%Details");
+        _dropdown = GetNode<Control>("%Dropdown");
         _category = GetNode<Label>("%Category");
         _eaten = GetNode<Label>("%Eaten");
         _amounts = GetNode<GridContainer>("%Amounts");
@@ -50,7 +51,7 @@ public partial class DishRow : InlineRow
         base._Ready();
     }
 
-    protected override void ShowExpanded(bool expanded) => _details.Visible = expanded;
+    protected override Control Dropdown => _dropdown;
 
     /// <param name="lastEaten">Its latest plan date up to today; null if never planned (D19).</param>
     public void ShowItem(Dish dish, DateOnly? lastEaten)

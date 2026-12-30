@@ -10,7 +10,8 @@ namespace mealy.Ui;
 /// <see cref="EditRequested"/>.
 /// The tile starts collapsed: Edit and Delete (and whatever a subclass shows in <see cref="ShowExpanded"/>)
 /// stay hidden until the tile is clicked (or focused and activated); again collapses it, as does clicking
-/// outside the tile or moving focus out of it. A tile that is <see cref="Picking"/> (choosing items for something
+/// outside the tile or moving focus out of it. A subclass's <see cref="Dropdown"/> (its extra info) opens with it:
+/// a panel just below the tile, or above it when there's no room, floating over the tiles beneath. A tile that is <see cref="Picking"/> (choosing items for something
 /// else) never expands: a click or ui_accept raises <see cref="Picked"/>.
 /// </summary>
 public abstract partial class InlineRow : PanelContainer
@@ -33,9 +34,20 @@ public abstract partial class InlineRow : PanelContainer
     private bool _confirming;
     private bool _expanded;
     private Control? _returnFocus;
+    private Control? _dropdown;
+
+    // Tucked in under the tile, narrower than it, so it reads as the tile's own panel, not another tile in the grid.
+    private const float DropdownGap = 2;
+    private const float DropdownInset = 16;
 
     /// <summary>The inline editor's name field: focused on edit, Enter saves, Escape cancels. None if edited elsewhere.</summary>
     protected virtual LineEdit? NameField => null;
+
+    /// <summary>
+    /// The tile's info panel (a <c>TileDropdown</c> panel in its scene, <c>top_level</c> and hidden), shown below the
+    /// tile while it's expanded; none by default. Read once, in <see cref="_Ready"/>: fetch its contents before.
+    /// </summary>
+    protected virtual Control? Dropdown => null;
 
     /// <summary>Saves the inline editor; only called while editing in place.</summary>
     protected virtual void Submit() { }
@@ -72,7 +84,55 @@ public abstract partial class InlineRow : PanelContainer
                 Cancelled?.Invoke();
             };
         }
+        SetProcess(false); // only while a dropdown is open
+        _dropdown = Dropdown;
+        if (_dropdown is { } dropdown)
+        {
+            // Last child of the app (which carries the theme): drawn over every tile and clicked before them.
+            dropdown.TopLevel = true;
+            dropdown.Hide();
+            TreeExiting += dropdown.QueueFree;
+            Callable.From(() =>
+            {
+                if (!IsInsideTree() || dropdown.IsQueuedForDeletion())
+                    return;
+                dropdown.GetParent().RemoveChild(dropdown);
+                GetTree().CurrentScene.AddChild(dropdown);
+            }).CallDeferred();
+        }
+
         ShowButtons();
+    }
+
+    // Follows the tile while open (scrolling, resizing); hidden while the tile is scrolled out of its list.
+    public override void _Process(double delta)
+    {
+        if (_dropdown is not { } dropdown)
+            return;
+        var tile = GetGlobalRect();
+        dropdown.Visible = IsVisibleInTree() && ListRect().Intersects(tile);
+        if (!dropdown.Visible)
+            return;
+
+        // Height follows the content: asking for 0 gets its minimum.
+        var width = tile.Size.X - 2 * DropdownInset;
+        if (dropdown.Size.X != width || dropdown.Size.Y != dropdown.GetCombinedMinimumSize().Y)
+            dropdown.Size = new Vector2(width, 0);
+        var below = tile.End.Y + DropdownGap;
+        var fits = below + dropdown.Size.Y <= GetViewport().GetVisibleRect().End.Y;
+        dropdown.GlobalPosition = new Vector2(
+            tile.Position.X + DropdownInset, fits ? below : tile.Position.Y - DropdownGap - dropdown.Size.Y);
+    }
+
+    private Rect2 ListRect()
+    {
+        for (var node = GetParent(); node != null; node = node.GetParent())
+        {
+            if (node is ScrollContainer scroll)
+                return scroll.GetGlobalRect();
+        }
+
+        return GetViewport().GetVisibleRect();
     }
 
     public override void _GuiInput(InputEvent e)
@@ -105,7 +165,8 @@ public abstract partial class InlineRow : PanelContainer
     {
         if (e is not InputEventMouseButton { Pressed: true } || _editing || _confirming)
             return;
-        if (GetGlobalRect().HasPoint(GetGlobalMousePosition()))
+        var mouse = GetGlobalMousePosition();
+        if (GetGlobalRect().HasPoint(mouse) || (_dropdown is { Visible: true } open && open.GetGlobalRect().HasPoint(mouse)))
             return;
 
         Collapse();
@@ -183,6 +244,14 @@ public abstract partial class InlineRow : PanelContainer
         var viewing = !_editing && !_confirming;
         _edit.Visible = _delete.Visible = viewing && _expanded;
         ShowExpanded(viewing && _expanded);
+        if (_dropdown != null)
+        {
+            SetProcess(viewing && _expanded);
+            if (viewing && _expanded)
+                _Process(0);
+            else
+                _dropdown.Hide();
+        }
         _confirm.Visible = _cancel.Visible = !viewing;
         MouseDefaultCursorShape = viewing ? CursorShape.PointingHand : CursorShape.Arrow;
     }
