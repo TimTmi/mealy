@@ -15,12 +15,19 @@ script = ExtResource("1_row")
 [node name="Layout" type="HBoxContainer" parent="." unique_id=1220550368]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+theme_type_variation = &"TileLayout"
 
-[node name="Icon" type="TextureRect" parent="Layout" unique_id=198115248]
+[node name="IconBox" type="PanelContainer" parent="Layout" unique_id=1930471163]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"IconBox"
+
+[node name="Icon" type="TextureRect" parent="Layout/IconBox" unique_id=198115248]
+unique_name_in_owner = true
+layout_mode = 2
 stretch_mode = 5
 
 [node name="View" type="VBoxContainer" parent="Layout" unique_id=1114651385]
@@ -56,28 +63,28 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 tooltip_text = "Take one out of the meal"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("6_unpick")
 
 [node name="Edit" type="Button" parent="Layout/Actions" unique_id=1525083313]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Edit"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("2_edit")
 
 [node name="Delete" type="Button" parent="Layout/Actions" unique_id=2144197877]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Delete"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("3_delete")
 
 [node name="Confirm" type="Button" parent="Layout/Actions" unique_id=1445868807]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("4_confirm")
 
 [node name="Cancel" type="Button" parent="Layout/Actions" unique_id=1730566094]
@@ -85,5 +92,5 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 tooltip_text = "Cancel"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("5_cancel")

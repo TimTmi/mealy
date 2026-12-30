@@ -10,6 +10,7 @@ namespace mealy.Ui;
 /// </summary>
 public partial class DishRow : InlineRow
 {
+    private Control _iconBox = null!;
     private TextureRect _icon = null!;
     private Label _name = null!;
     private Label _detail = null!;
@@ -21,6 +22,7 @@ public partial class DishRow : InlineRow
 
     public override void _Ready()
     {
+        _iconBox = GetNode<Control>("%IconBox");
         _icon = GetNode<TextureRect>("%Icon");
         _name = GetNode<Label>("%Name");
         _detail = GetNode<Label>("%Detail");
@@ -69,6 +71,6 @@ public partial class DishRow : InlineRow
     private void ShowStyle(Dish dish)
     {
         LookupStyle.Tint(this, dish.Category.Color);
-        LookupStyle.ShowIcon(_icon, dish.Category.Icon, dish.Category.Color);
+        LookupStyle.ShowIcon(_iconBox, _icon, dish.Category.Icon, dish.Category.Color);
     }
 }

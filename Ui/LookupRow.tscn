@@ -17,12 +17,19 @@ script = ExtResource("1_row")
 [node name="Layout" type="HBoxContainer" parent="." unique_id=1834384413]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+theme_type_variation = &"TileLayout"
 
-[node name="Icon" type="TextureRect" parent="Layout" unique_id=1265266411]
+[node name="IconBox" type="PanelContainer" parent="Layout" unique_id=1093847562]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"IconBox"
+
+[node name="Icon" type="TextureRect" parent="Layout/IconBox" unique_id=1265266411]
+unique_name_in_owner = true
+layout_mode = 2
 stretch_mode = 5
 
 [node name="Name" type="Label" parent="Layout" unique_id=1966305014]
@@ -49,53 +56,57 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Up" type="Button" parent="Layout" unique_id=1584203317]
+[node name="Actions" type="HBoxContainer" parent="Layout" unique_id=1739204856]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Up" type="Button" parent="Layout/Actions" unique_id=1584203317]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Move up"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("7_up")
 
-[node name="Down" type="Button" parent="Layout" unique_id=702915846]
+[node name="Down" type="Button" parent="Layout/Actions" unique_id=702915846]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Move down"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("8_down")
 
-[node name="Edit" type="Button" parent="Layout" unique_id=1643716723]
+[node name="Edit" type="Button" parent="Layout/Actions" unique_id=1643716723]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Rename"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("2_edit")
 
-[node name="Delete" type="Button" parent="Layout" unique_id=2067805452]
+[node name="Delete" type="Button" parent="Layout/Actions" unique_id=2067805452]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Delete"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("3_delete")
 
-[node name="Confirm" type="Button" parent="Layout" unique_id=846077028]
+[node name="Confirm" type="Button" parent="Layout/Actions" unique_id=846077028]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("4_confirm")
 
-[node name="Cancel" type="Button" parent="Layout" unique_id=224308354]
+[node name="Cancel" type="Button" parent="Layout/Actions" unique_id=224308354]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Cancel"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"TileButton"
 icon = ExtResource("5_cancel")

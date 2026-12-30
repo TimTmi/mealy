@@ -12,6 +12,7 @@ namespace mealy.Ui;
 /// </summary>
 public partial class IngredientRow : InlineRow
 {
+    private Control _iconBox = null!;
     private TextureRect _icon = null!;
     private Control _view = null!;
     private Label _name = null!;
@@ -32,6 +33,7 @@ public partial class IngredientRow : InlineRow
 
     public override void _Ready()
     {
+        _iconBox = GetNode<Control>("%IconBox");
         _icon = GetNode<TextureRect>("%Icon");
         _view = GetNode<Control>("%View");
         _name = GetNode<Label>("%Name");
@@ -84,7 +86,7 @@ public partial class IngredientRow : InlineRow
     private void ShowStyle(IngredientCategory? category, bool icon)
     {
         LookupStyle.Tint(this, category?.Color);
-        LookupStyle.ShowIcon(_icon, icon ? category?.Icon : null, category?.Color);
+        LookupStyle.ShowIcon(_iconBox, _icon, icon ? category?.Icon : null, category?.Color);
     }
 
     private void SetContent(bool editing, bool confirming, string label)

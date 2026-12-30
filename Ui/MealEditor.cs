@@ -34,7 +34,7 @@ public partial class MealEditor : PanelContainer
     {
         Meal = meal;
         LookupStyle.Tint(this, meal.Type.Color);
-        LookupStyle.ShowIcon(GetNode<TextureRect>("%Icon"), meal.Type.Icon, meal.Type.Color);
+        LookupStyle.ShowIcon(GetNode<Control>("%IconBox"), GetNode<TextureRect>("%Icon"), meal.Type.Icon, meal.Type.Color);
         GetNode<Label>("%Type").Text = meal.Type.Name;
         GetNode<Button>("%Remove").TooltipText = $"Remove {meal.Type.Name}";
 

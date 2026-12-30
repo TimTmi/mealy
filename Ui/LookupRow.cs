@@ -10,6 +10,7 @@ namespace mealy.Ui;
 /// </summary>
 public partial class LookupRow : InlineRow
 {
+    private Control _iconBox = null!;
     private TextureRect _icon = null!;
     private Label _name = null!;
     private Control _fields = null!;
@@ -32,6 +33,7 @@ public partial class LookupRow : InlineRow
 
     public override void _Ready()
     {
+        _iconBox = GetNode<Control>("%IconBox");
         _icon = GetNode<TextureRect>("%Icon");
         _name = GetNode<Label>("%Name");
         _fields = GetNode<Control>("%Fields");
@@ -80,8 +82,8 @@ public partial class LookupRow : InlineRow
         SetMode(editing, confirming);
         _name.Text = label;
         _name.Visible = !editing;
-        LookupStyle.ShowIcon(_icon, item.Icon, item.Color);
-        _icon.Visible &= !editing;
+        LookupStyle.ShowIcon(_iconBox, _icon, item.Icon, item.Color);
+        _iconBox.Visible &= !editing;
         _fields.Visible = editing;
         LookupStyle.Tint(this, item.Color);
     }
