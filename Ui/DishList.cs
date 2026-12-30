@@ -9,9 +9,9 @@ namespace mealy.Ui;
 
 /// <summary>
 /// Dishes card: search, category and favourites filters come from outside; sorts by name, category or last eaten
-/// (D19). Deletes inline and stars favourites on the tile; adding and editing are asked of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18) a tile click raises
-/// <see cref="Picked"/>, tiles show how often each dish was picked (<see cref="Counts"/>) with a minus that raises
-/// <see cref="Unpicked"/>, and nothing is added, edited or deleted.
+/// (D19). Deletes inline and stars favourites on the tile; adding and editing are asked of the dish editor (D16). While <see cref="Picking"/> (dishes for a meal, D18)
+/// nothing is added, edited or deleted: tiles show how often each dish was picked (<see cref="Counts"/>), and an
+/// expanded tile a plus that raises <see cref="Picked"/> and a minus that raises <see cref="Unpicked"/>.
 /// </summary>
 public partial class DishList : PanelContainer
 {
@@ -170,8 +170,7 @@ public partial class DishList : PanelContainer
         if (_picking)
         {
             row.Picking = true;
-            row.TooltipText = "Add to the meal";
-            row.Picked += () => Picked?.Invoke(itemId);
+            row.PickRequested += () => Picked?.Invoke(itemId);
             row.UnpickRequested += () => Unpicked?.Invoke(itemId);
             return;
         }

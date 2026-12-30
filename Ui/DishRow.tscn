@@ -7,8 +7,8 @@
 [ext_resource type="Texture2D" uid="uid://cenlw8kcy8j7i" path="res://Icons/X.svg" id="5_cancel"]
 [ext_resource type="Texture2D" uid="uid://mfly7gky51th" path="res://Icons/Minus.svg" id="6_unpick"]
 [ext_resource type="Texture2D" uid="uid://di7ieduvb5bee" path="res://Icons/Star.svg" id="7_favorite"]
-[ext_resource type="Texture2D" uid="uid://38e61lp75p3l" path="res://Icons/Tag.svg" id="8_category"]
-[ext_resource type="Texture2D" uid="uid://unxobciri3lo" path="res://Icons/Calendar.svg" id="9_eaten"]
+[ext_resource type="Texture2D" uid="uid://dshjgirqkeoe2" path="res://Icons/Plus.svg" id="8_pick"]
+[ext_resource type="PackedScene" path="res://Ui/DishDetails.tscn" id="9_details"]
 
 [node name="DishRow" type="PanelContainer" unique_id=405279968]
 size_flags_horizontal = 3
@@ -62,6 +62,14 @@ tooltip_text = "Take one out of the meal"
 theme_type_variation = &"TileButton"
 icon = ExtResource("6_unpick")
 
+[node name="Pick" type="Button" parent="Layout/Actions" unique_id=1302958417]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+tooltip_text = "Add one more to the meal"
+theme_type_variation = &"TileButton"
+icon = ExtResource("8_pick")
+
 [node name="Favorite" type="Button" parent="Layout/Actions" unique_id=1873402956]
 unique_name_in_owner = true
 layout_mode = 2
@@ -105,72 +113,6 @@ top_level = true
 layout_mode = 2
 theme_type_variation = &"TileDropdown"
 
-[node name="Details" type="VBoxContainer" parent="Dropdown" unique_id=139480024]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Meta" type="GridContainer" parent="Dropdown/Details" unique_id=1629384751]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"DetailGrid"
-columns = 3
-
-[node name="CategoryIcon" type="TextureRect" parent="Dropdown/Details/Meta" unique_id=1203948571]
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("8_category")
-expand_mode = 1
-stretch_mode = 5
-self_modulate = Color(0.639, 0.62, 0.58, 1)
-
-[node name="CategoryKey" type="Label" parent="Dropdown/Details/Meta" unique_id=1572039486]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"MutedLabel"
-text = "Category"
-
-[node name="Category" type="Label" parent="Dropdown/Details/Meta" unique_id=1948203715]
+[node name="Details" parent="Dropdown" unique_id=139480024 instance=ExtResource("9_details")]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 2
-
-[node name="EatenIcon" type="TextureRect" parent="Dropdown/Details/Meta" unique_id=1385920467]
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("9_eaten")
-expand_mode = 1
-stretch_mode = 5
-self_modulate = Color(0.639, 0.62, 0.58, 1)
-
-[node name="EatenKey" type="Label" parent="Dropdown/Details/Meta" unique_id=1093725846]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"MutedLabel"
-text = "Last eaten"
-
-[node name="Eaten" type="Label" parent="Dropdown/Details/Meta" unique_id=1620493857]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 2
-
-[node name="Divider" type="HSeparator" parent="Dropdown/Details" unique_id=1820463917]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Amounts" type="GridContainer" parent="Dropdown/Details" unique_id=1394857206]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"DetailGrid"
-columns = 3
-
-[node name="NoIngredients" type="Label" parent="Dropdown/Details" unique_id=1748392015]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "No ingredients"
