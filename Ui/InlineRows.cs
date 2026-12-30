@@ -11,6 +11,8 @@ namespace mealy.Ui;
 /// saving; this owns which row shows what, and focus. <c>show</c> and <c>wire</c> get a null id for the add row.
 /// Rows are rebuilt only when content changes (<see cref="QueueRender"/>, <see cref="Finish"/>), deferred,
 /// never inside the sender's callback. Starting or ending an action switches only the rows involved.
+/// With <c>heading</c>, a <see cref="TileHeading"/> goes before the first shown row of each run of rows with the
+/// same heading (null: none).
 /// </summary>
 public sealed class InlineRows<TRow>(
     Container container,
@@ -21,7 +23,8 @@ public sealed class InlineRows<TRow>(
     Action<TRow, Guid?> wire,
     Action<TRow, Guid?> show,
     Action modeChanged,
-    Action rowsChanged)
+    Action rowsChanged,
+    Func<Guid, string?>? heading = null)
     where TRow : InlineRow
 {
     private readonly Dictionary<Guid, TRow> _rowById = [];
@@ -104,11 +107,23 @@ public sealed class InlineRows<TRow>(
     {
         if (_renderQueued)
             return; // the pending rebuild orders them
+        foreach (var old in container.GetChildren().OfType<TileHeading>())
+        {
+            container.RemoveChild(old);
+            old.QueueFree();
+        }
+
         var index = _addRow == null ? 0 : 1;
+        string? last = null;
         foreach (var id in ids())
         {
             if (!_rowById.TryGetValue(id, out var row))
                 continue;
+            if (Heading(id, ref last) is { } title)
+            {
+                container.AddChild(title);
+                container.MoveChild(title, index++);
+            }
             container.MoveChild(row, index++);
             show(row, id);
         }
@@ -142,14 +157,28 @@ public sealed class InlineRows<TRow>(
         if (Mode == InlineMode.Adding)
             _addRow = AddRow(null);
 
+        string? last = null;
         foreach (var id in all.Where(id => matches(id) || (id == Target && editing)))
+        {
+            if (Heading(id, ref last) is { } title)
+                container.AddChild(title);
             _rowById[id] = AddRow(id);
+        }
 
         rowsChanged();
 
         if (_focusAfterRender is { } focus && _rowById.TryGetValue(focus, out var focused))
             focused.TakeFocusAfterLayout();
         _focusAfterRender = null;
+    }
+
+    // A heading for the row of <paramref name="id"/> if it starts a new run; <paramref name="last"/> tracks the run.
+    private TileHeading? Heading(Guid id, ref string? last)
+    {
+        var text = heading?.Invoke(id);
+        var starts = text != null && text != last;
+        last = text;
+        return starts ? new TileHeading(text!) : null;
     }
 
     private TRow AddRow(Guid? id)
