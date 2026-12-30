@@ -6,8 +6,9 @@ namespace mealy.Ui;
 
 /// <summary>
 /// Picks dishes for one meal (D18): the Dishes tab's search, category chips and sort over its tiles, in picking
-/// mode. Each tap adds the dish (again for a second helping); its tile then shows how many the meal has, with a
-/// minus to take one out. The back arrow returns to the day.
+/// mode. A tap opens a tile's dropdown, as in the library, with a plus that adds the dish (again for a second
+/// helping) and, once added, a minus that takes one out; the tile shows how many the meal has ("×2"). The back
+/// arrow returns to the day.
 /// </summary>
 public partial class DishPicker : VBoxContainer
 {

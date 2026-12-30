@@ -8,8 +8,8 @@ namespace mealy.Ui;
 
 /// <summary>
 /// Search box, a favourites chip and category chips over the dishes card; Add and Edit swap the card for the dish editor (D16).
-/// Reloads whenever it becomes visible. With <see cref="Picking"/> set it only browses: tiles raise
-/// <see cref="Picked"/> (the day editor's dish picker, D18).
+/// Reloads whenever it becomes visible. With <see cref="Picking"/> set it only browses: an expanded tile's plus and
+/// minus raise <see cref="Picked"/> and <see cref="Unpicked"/> (the day editor's dish picker, D18).
 /// </summary>
 public partial class DishesTab : VBoxContainer
 {
