@@ -1,12 +1,14 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using mealy.Plans;
 
 namespace mealy.Ui;
 
 /// <summary>
-/// One meal in the day editor, tinted in its type's colour (D14): its dishes, each marked leftover or removed in
-/// place, "Add dishes" (asks for the dish picker) and remove the meal. Edits its <see cref="MealDraft"/> directly.
+/// One meal in the day editor, tinted in its type's colour (D14): its dishes, each marked leftover, taken out or added
+/// once more in place, "Add dishes" (asks for the dish picker) and remove the meal. Edits its <see cref="MealDraft"/>
+/// directly.
 /// </summary>
 public partial class MealEditor : PanelContainer
 {
@@ -15,6 +17,7 @@ public partial class MealEditor : PanelContainer
     private Container _lines = null!;
     private Label _empty = null!;
     private Button _addDishes = null!;
+    private IReadOnlyDictionary<Guid, DateOnly> _lastEaten = new Dictionary<Guid, DateOnly>();
 
     public event Action? PickRequested;
     public event Action? RemoveRequested;
@@ -30,9 +33,11 @@ public partial class MealEditor : PanelContainer
         GetNode<Button>("%Remove").Pressed += () => RemoveRequested?.Invoke();
     }
 
-    public void ShowMeal(MealDraft meal)
+    /// <param name="lastEaten">Each dish's latest plan date up to today, for its info (D19).</param>
+    public void ShowMeal(MealDraft meal, IReadOnlyDictionary<Guid, DateOnly> lastEaten)
     {
         Meal = meal;
+        _lastEaten = lastEaten;
         LookupStyle.Tint(this, meal.Type.Color);
         LookupStyle.ShowIcon(GetNode<Control>("%IconBox"), GetNode<TextureRect>("%Icon"), meal.Type.Icon, meal.Type.Color);
         GetNode<Label>("%Type").Text = meal.Type.Name;
@@ -50,11 +55,11 @@ public partial class MealEditor : PanelContainer
 
     public void FocusAddDishes() => _addDishes.GrabFocus();
 
-    private void AddLine(MealDish item)
+    private MealDishLine AddLine(MealDish item)
     {
         var line = LineScene.Instantiate<MealDishLine>();
         _lines.AddChild(line);
-        line.ShowDish(item);
+        line.ShowDish(item, _lastEaten.TryGetValue(item.Dish.Id, out var eaten) ? eaten : null);
         line.LeftoverToggled += leftover =>
         {
             var index = Meal.Dishes.IndexOf(line.Item);
@@ -69,6 +74,14 @@ public partial class MealEditor : PanelContainer
             UpdateEmpty();
             _addDishes.GrabFocus();
         };
+        // Right after this one, not a leftover; this line keeps focus.
+        line.AddRequested += () =>
+        {
+            var added = new MealDish(line.Item.Dish);
+            Meal.Dishes.Insert(Meal.Dishes.IndexOf(line.Item) + 1, added);
+            _lines.MoveChild(AddLine(added), line.GetIndex() + 1);
+        };
+        return line;
     }
 
     private void UpdateEmpty() => _empty.Visible = Meal.Dishes.Count == 0;

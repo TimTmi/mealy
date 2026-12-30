@@ -27,6 +27,7 @@ public partial class DayEditor : PanelContainer
     private IReadOnlyList<MealType> _types = [];
     private IReadOnlyList<Dish> _dishes = [];
     private List<MealDraft> _draft = [];
+    private IReadOnlyDictionary<Guid, DateOnly> _lastEaten = new Dictionary<Guid, DateOnly>();
     private Guid? _planId;
 
     /// <summary>The day the editor is on, when it closes.</summary>
@@ -117,7 +118,7 @@ public partial class DayEditor : PanelContainer
         if (_dishes.FirstOrDefault(d => d.Id == dishId) is not { } dish)
             return;
         meal.Dishes.Add(new MealDish(dish));
-        EditorOf(meal)?.ShowMeal(meal);
+        EditorOf(meal)?.ShowMeal(meal, _lastEaten);
     }
 
     /// <summary>Takes the last-added <paramref name="dishId"/> out of <paramref name="meal"/>.</summary>
@@ -127,7 +128,7 @@ public partial class DayEditor : PanelContainer
         if (index < 0)
             return;
         meal.Dishes.RemoveAt(index);
-        EditorOf(meal)?.ShowMeal(meal);
+        EditorOf(meal)?.ShowMeal(meal, _lastEaten);
     }
 
     /// <summary>Back from the dish picker: focuses the meal's "Add dishes", or "Add meal" if it is gone.</summary>
@@ -152,6 +153,7 @@ public partial class DayEditor : PanelContainer
 
     private void Render()
     {
+        _lastEaten = App.Dishes.LastEaten(PlanDates.Today);
         foreach (var child in _meals.GetChildren())
         {
             _meals.RemoveChild(child);
@@ -166,7 +168,7 @@ public partial class DayEditor : PanelContainer
     {
         var editor = MealScene.Instantiate<MealEditor>();
         _meals.AddChild(editor);
-        editor.ShowMeal(meal);
+        editor.ShowMeal(meal, _lastEaten);
         editor.PickRequested += () => PickRequested?.Invoke(meal);
         editor.RemoveRequested += () =>
         {

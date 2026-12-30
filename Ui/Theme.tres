@@ -203,6 +203,19 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="DishLineFocus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.961, 0.773, 0.259, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+expand_margin_left = 6.0
+
 [sub_resource type="StyleBoxFlat" id="LineEditNormal"]
 content_margin_left = 12.0
 content_margin_top = 12.0
@@ -529,6 +542,9 @@ ErrorLabel/base_type = &"Label"
 ErrorLabel/colors/font_color = Color(0.949, 0.545, 0.51, 1)
 HSeparator/constants/separation = 13
 HSeparator/styles/separator = SubResource("Divider")
+DishLine/base_type = &"PanelContainer"
+DishLine/styles/focus = SubResource("DishLineFocus")
+DishLine/styles/panel = SubResource("Empty")
 DetailGrid/base_type = &"GridContainer"
 DetailGrid/constants/h_separation = 12
 DetailGrid/constants/v_separation = 6
