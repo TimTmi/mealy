@@ -69,7 +69,8 @@ public partial class DayEditor : PanelContainer
     {
         if (!IsVisibleInTree() || !e.IsActionPressed("ui_cancel"))
             return;
-        if (GetViewport().GuiGetFocusOwner() is not { } owner || !IsAncestorOf(owner))
+        // Nothing focused counts too: a click beside the fields takes the focus off them.
+        if (GetViewport().GuiGetFocusOwner() is { } owner && !IsAncestorOf(owner))
             return;
         GetViewport().SetInputAsHandled();
         Cancel();

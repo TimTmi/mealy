@@ -6,6 +6,7 @@ namespace mealy.Ui;
 /// <summary>
 /// Nav bar plus content area. Each nav button shows the content child with the same name.
 /// Wide: rail on the left. Narrow: full-width bar at the bottom (D9). Width is logical (D11).
+/// A click outside the focused control takes the focus off it.
 /// </summary>
 public partial class Shell : BoxContainer
 {
@@ -35,6 +36,19 @@ public partial class Shell : BoxContainer
 
         Resized += UpdateLayout;
         UpdateLayout();
+    }
+
+    // Godot only moves the focus when the click lands on something focusable.
+    public override void _Input(InputEvent e)
+    {
+        if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
+            return;
+        var viewport = GetViewport();
+        if (viewport.GuiGetFocusOwner() is not { } owner)
+            return;
+        var clicked = viewport.GuiGetHoveredControl();
+        if (clicked == null || (clicked != owner && !owner.IsAncestorOf(clicked)))
+            viewport.GuiReleaseFocus();
     }
 
     /// <summary>The shell <paramref name="node"/> sits in.</summary>
