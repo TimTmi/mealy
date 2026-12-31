@@ -51,7 +51,7 @@ public partial class App : Control
         Ingredients = ingredients;
         Dishes = dishes;
         Plans = new PlanRepository(_database, mealTypes, dishes);
-        Shopping = new ShoppingRepository(_database, Plans);
+        Shopping = new ShoppingRepository(_database, Plans, ingredients);
     }
 
     public override void _ExitTree()

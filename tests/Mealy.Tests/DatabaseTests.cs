@@ -10,8 +10,22 @@ public sealed class DatabaseTests : IDisposable
     private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
     private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
 
-    // Back to before v10: nothing records what was bought.
-    private const string UndoV10 = """
+    // Back to before v11: no list, only what was bought per day.
+    private const string UndoV11 = """
+        DROP TABLE shopping_extra;
+        DROP TABLE shopping_item;
+        DROP TABLE shopping_list;
+        CREATE TABLE shopping_bought (
+            date          TEXT NOT NULL CHECK (date IS strftime('%Y-%m-%d', date)),
+            ingredient_id TEXT NOT NULL REFERENCES ingredient (id) ON DELETE CASCADE,
+            amount        TEXT NOT NULL,
+            PRIMARY KEY (date, ingredient_id)
+        ) STRICT;
+        CREATE INDEX ix_shopping_bought_ingredient_id ON shopping_bought (ingredient_id);
+        """;
+
+    // Back to before v10: also nothing records what was bought.
+    private const string UndoV10 = UndoV11 + """
         DROP TABLE shopping_bought;
         """;
 
@@ -395,14 +409,49 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
-    public void Migrate_V9_AddsEmptyBoughtTable()
+    public void OpeningV9Database_AddsShoppingTables_WithoutAList()
     {
         using (var db = new Database(_path))
             Execute(db, UndoV10 + "PRAGMA user_version = 9;");
 
         using var migrated = new Database(_path);
         Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
-        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM shopping_bought"));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM shopping_list"));
+    }
+
+    [Fact]
+    public void OpeningV10Database_DropsTicksPerDay_KeepingPlansDishesAndIngredients()
+    {
+        // Every row of what must survive, as text.
+        const string kept = """
+            SELECT 'plan ' || id || date FROM plan
+            UNION ALL SELECT 'meal ' || id || plan_id || position || meal_type_id FROM meal
+            UNION ALL SELECT 'meal_dish ' || meal_id || position || dish_id || is_leftover FROM meal_dish
+            UNION ALL SELECT 'dish ' || id || name || category_id || is_favorite FROM dish
+            UNION ALL SELECT 'line ' || dish_id || position || ingredient_id || amount FROM dish_ingredient
+            UNION ALL SELECT 'ingredient ' || id || name || unit_id || category_id FROM ingredient
+            ORDER BY 1
+            """;
+        List<string> before;
+        using (var db = new Database(_path))
+        {
+            var (plan, meal) = (Guid.NewGuid(), Guid.NewGuid());
+            Execute(db, UndoV11 + $"""
+                PRAGMA user_version = 10;
+                INSERT INTO plan VALUES ('{plan}', '2027-01-01');
+                INSERT INTO meal SELECT '{meal}', '{plan}', 0, id FROM meal_type LIMIT 1;
+                INSERT INTO meal_dish (meal_id, position, dish_id) SELECT '{meal}', 0, id FROM dish LIMIT 1;
+                INSERT INTO shopping_bought SELECT '2027-01-01', id, '5' FROM ingredient;
+                """);
+            before = Names(db, kept);
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(before, Names(migrated, kept));
+        Assert.Contains(before, row => row.StartsWith("meal_dish "));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM sqlite_master WHERE name = 'shopping_bought'"));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM shopping_item"));
     }
 
     private static void InsertIngredient(Database db, Guid id, string unitId) =>

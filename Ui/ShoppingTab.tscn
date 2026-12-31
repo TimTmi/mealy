@@ -4,6 +4,9 @@
 [ext_resource type="Texture2D" uid="uid://8e0eil3jre8d" path="res://Icons/ShoppingCart.svg" id="2_title"]
 [ext_resource type="Script" uid="uid://caijj22xp8tbf" path="res://Ui/TileGrid.cs" id="3_grid"]
 [ext_resource type="PackedScene" path="res://Ui/DayCalendar.tscn" id="6_calendar"]
+[ext_resource type="PackedScene" path="res://Ui/ShoppingAdd.tscn" id="7_add"]
+[ext_resource type="Texture2D" path="res://Icons/RotateCcw.svg" id="8_reset"]
+[ext_resource type="Texture2D" path="res://Icons/Share.svg" id="9_share"]
 
 [node name="Shopping" type="VBoxContainer"]
 anchors_preset = 15
@@ -74,7 +77,6 @@ text = "days"
 [node name="Custom" type="PanelContainer" parent="Ranges"]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_default_cursor_shape = 2
 theme_type_variation = &"ChipBox"
 
 [node name="Layout" type="HBoxContainer" parent="Ranges/Custom"]
@@ -158,25 +160,78 @@ vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="Copy" type="Button" parent="List/Layout/Header"]
+[node name="Reset" type="Button" parent="List/Layout/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Copy what is still to buy as text"
+tooltip_text = "Clear ticks, changes and added items; the dates stay"
 theme_type_variation = &"Chip"
-text = "Copy"
+text = "Reset"
+icon = ExtResource("8_reset")
+
+[node name="Share" type="MenuButton" parent="List/Layout/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 2
+tooltip_text = "Share what is still to buy"
+theme_type_variation = &"Chip"
+text = "Share"
+icon = ExtResource("9_share")
+flat = false
+item_count = 1
+popup/item_0/text = "Copy as text"
+popup/item_0/id = 0
 
 [node name="Divider" type="HSeparator" parent="List/Layout"]
 layout_mode = 2
 mouse_filter = 2
+
+[node name="Confirm" type="HBoxContainer" parent="List/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Question" type="Label" parent="List/Layout/Confirm"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="Replace" type="Button" parent="List/Layout/Confirm"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Chip"
+text = "Start new"
+
+[node name="Keep" type="Button" parent="List/Layout/Confirm"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Chip"
+text = "Keep this list"
+
+[node name="Over" type="Label" parent="List/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "These days are over. Pick new dates above, then reset the list to start over."
+autowrap_mode = 3
+
+[node name="Add" parent="List/Layout" instance=ExtResource("7_add")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Empty" type="Label" parent="List/Layout"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
+text = "Nothing to buy for these days."
 autowrap_mode = 3
 
 [node name="Scroll" type="ScrollContainer" parent="List/Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 follow_focus = true
@@ -188,4 +243,4 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"TileGrid"
 script = ExtResource("3_grid")
-MinTileWidth = 300.0
+MinTileWidth = 320.0

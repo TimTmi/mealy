@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 10;
+    public const int SchemaVersion = 11;
 
     public SqliteConnection Connection { get; }
 
@@ -101,6 +101,11 @@ public sealed class Database : IDisposable
         if (version < 10)
         {
             Execute(SchemaV10);
+        }
+
+        if (version < 11)
+        {
+            Execute(SchemaV11);
         }
 
         if (version < SchemaVersion)
@@ -317,6 +322,37 @@ public sealed class Database : IDisposable
             PRIMARY KEY (date, ingredient_id)
         ) STRICT;
         CREATE INDEX ix_shopping_bought_ingredient_id ON shopping_bought (ingredient_id);
+        """;
+
+    // The shopping list becomes an entity (D21): one at most, with its own dates. What the plan needs is not stored:
+    // shopping_item holds what was bought and changed by hand, planned being the plan's amount at that change.
+    // Drops the ticks stored per day.
+    private const string SchemaV11 = """
+        DROP TABLE shopping_bought;
+
+        CREATE TABLE shopping_list (
+            id        INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+            from_date TEXT    NOT NULL CHECK (from_date IS strftime('%Y-%m-%d', from_date)),
+            to_date   TEXT    NOT NULL CHECK (to_date IS strftime('%Y-%m-%d', to_date)),
+            CHECK (from_date <= to_date)
+        ) STRICT;
+
+        CREATE TABLE shopping_item (
+            ingredient_id TEXT    NOT NULL PRIMARY KEY REFERENCES ingredient (id) ON DELETE CASCADE,
+            bought        TEXT    NOT NULL DEFAULT '0',
+            amount        TEXT,
+            is_removed    INTEGER NOT NULL DEFAULT 0 CHECK (is_removed IN (0, 1)),
+            planned       TEXT,
+            CHECK ((planned IS NULL) = (amount IS NULL AND is_removed = 0))
+        ) STRICT;
+
+        CREATE TABLE shopping_extra (
+            id         TEXT    NOT NULL PRIMARY KEY CHECK (id = lower(id) AND length(id) = 36),
+            position   INTEGER NOT NULL,
+            name       TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+            is_bought  INTEGER NOT NULL DEFAULT 0 CHECK (is_bought IN (0, 1)),
+            is_removed INTEGER NOT NULL DEFAULT 0 CHECK (is_removed IN (0, 1))
+        ) STRICT;
         """;
 
     // Frozen v6 step, run before SchemaV6: the same renaming as RenameDuplicateIngredientsV3, for dishes.

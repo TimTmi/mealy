@@ -7,9 +7,10 @@ using mealy.Shopping;
 namespace mealy.Ui;
 
 /// <summary>
-/// The Shopping screen (D20): chips pick the planned days to shop for, from tomorrow on (or today, if included) or
-/// between two picked days, and the card lists what they need by ingredient category, to tick off. Starts on the
-/// next 7 days. The week view can open it on its week, which then gets a chip of its own. Reloads whenever it becomes visible.
+/// The Shopping screen (D20, D21): the user's one shopping list, by ingredient category, to tick off, change and add
+/// to. The chips set the list's dates: from tomorrow on (or today, if included), or between two picked days, which
+/// always read as the list's own. Without a list it starts one for the next 7 days. The week view can start one for
+/// its week, which then gets a chip of its own. Reloads whenever it becomes visible.
 /// </summary>
 public partial class ShoppingTab : VBoxContainer
 {
@@ -25,19 +26,26 @@ public partial class ShoppingTab : VBoxContainer
     private Button _to = null!;
     private CheckBox _includeToday = null!;
     private DayCalendar _calendar = null!;
-    private Control _divider = null!;
     private Label _range = null!;
-    private Button _copy = null!;
+    private Button _reset = null!;
+    private MenuButton _share = null!;
+    private Control _confirm = null!;
+    private Label _question = null!;
+    private Button _replace = null!;
+    private Button _keep = null!;
+    private Label _over = null!;
+    private ShoppingAdd _add = null!;
     private Label _empty = null!;
+    private ScrollContainer _scroll = null!;
     private Container _rows = null!;
 
+    // The chip that set the dates; Custom once it would give others, e.g. "Next 7 days" a day later.
     private Mode _mode = Mode.NextWeek;
     private int _dayCount = 14;
-    private DateRange _custom;
     private DateOnly _day;
     private DateOnly _monday;
-    private DateRange _shown;
-    private IReadOnlyList<ShoppingItem> _items = [];
+    private ShoppingList _list = null!;
+    private (Mode Mode, DateRange Dates) _asked;
 
     private App App => (App)GetTree().CurrentScene;
 
@@ -50,51 +58,45 @@ public partial class ShoppingTab : VBoxContainer
         _to = GetNode<Button>("%To");
         _includeToday = GetNode<CheckBox>("%IncludeToday");
         _calendar = GetNode<DayCalendar>("%Calendar");
-        _divider = GetNode<Control>("List/Layout/Header/Divider");
         _range = GetNode<Label>("%Range");
-        _copy = GetNode<Button>("%Copy");
+        _reset = GetNode<Button>("%Reset");
+        _share = GetNode<MenuButton>("%Share");
+        _confirm = GetNode<Control>("%Confirm");
+        _question = GetNode<Label>("%Question");
+        _replace = GetNode<Button>("%Replace");
+        _keep = GetNode<Button>("%Keep");
+        _over = GetNode<Label>("%Over");
+        _add = GetNode<ShoppingAdd>("%Add");
         _empty = GetNode<Label>("%Empty");
+        _scroll = GetNode<ScrollContainer>("%Scroll");
         _rows = GetNode<Container>("%Rows");
 
         foreach (var mode in Enum.GetValues<Mode>().Where(m => m is not (Mode.NextDays or Mode.Custom)))
-        {
-            var chip = GetNode<Button>($"%{mode}");
-            chip.Pressed += () => Select(mode);
-            _chips[mode] = chip;
-        }
+            _chips[mode] = GetNode<Button>($"%{mode}");
+        foreach (var (mode, chip) in _chips.Where(c => c.Key != Mode.OnDay))
+            chip.Pressed += () => SetDates(mode);
 
-        _chips[Mode.OnDay].Pressed += () => _calendar.Open(_chips[Mode.OnDay], _day, PlanDates.Today, day =>
+        // These change nothing until a day is picked.
+        _chips[Mode.OnDay].Pressed += () =>
         {
-            _day = day;
-            Reload();
-        });
-
-        // Clicking beside the dates picks the range as it is.
-        _customBox.GuiInput += e =>
-        {
-            if (IsClick(e))
-                Select(Mode.Custom);
-        };
-        // Selecting first also repairs dates that have gone by.
-        _from.Pressed += () =>
-        {
-            Select(Mode.Custom);
-            _calendar.Open(_from, _custom.From, PlanDates.Today, day =>
+            ShowDates(); // the press toggled the chip
+            var today = PlanDates.Today;
+            _calendar.Open(_chips[Mode.OnDay], _day < today ? today.AddDays(1) : _day, today, day =>
             {
-                _custom = _custom.StartingOn(day);
-                Reload();
+                _day = day;
+                SetDates(Mode.OnDay);
             });
         };
+        _from.Pressed += () => _calendar.Open(
+            _from, Latest(_list.Dates.From, PlanDates.Today), PlanDates.Today,
+            day => SetDates(Mode.Custom, _list.Dates.StartingOn(day)));
         _to.Pressed += () =>
         {
-            Select(Mode.Custom);
-            _calendar.Open(_to, _custom.To, _custom.From, day =>
-            {
-                _custom = _custom with { To = day };
-                Reload();
-            });
+            var first = Latest(_list.Dates.From, PlanDates.Today);
+            _calendar.Open(_to, Latest(_list.Dates.To, first), first,
+                day => SetDates(Mode.Custom, _list.Dates with { To = day }));
         };
-        _includeToday.Toggled += _ => Reload();
+        _includeToday.Toggled += _ => SetDates(_mode);
 
         // Tabbing through the field doesn't pick it; a click, typing or Enter does.
         _daysBox.GuiInput += e =>
@@ -102,21 +104,49 @@ public partial class ShoppingTab : VBoxContainer
             if (!IsClick(e))
                 return;
             _days.GrabFocus();
-            Select(Mode.NextDays);
+            SetDates(Mode.NextDays);
         };
         _days.GuiInput += e =>
         {
             if (IsClick(e))
-                Select(Mode.NextDays);
+                SetDates(Mode.NextDays);
         };
         _days.TextChanged += TypeDays;
         _days.TextSubmitted += _ =>
         {
             ShowDays();
-            Select(Mode.NextDays);
+            SetDates(Mode.NextDays);
         };
         _days.FocusExited += ShowDays;
-        _copy.Pressed += Copy;
+
+        // Only enabled while there is something to lose, so it always asks.
+        _reset.Pressed += () => Ask(_mode, _list.Dates, "Reset this list?", "Reset");
+        _replace.Pressed += () =>
+        {
+            _add.GrabFocus(); // this button is about to hide, and a clean list can't be reset
+            StartNew(_asked.Mode, _asked.Dates);
+        };
+        _keep.Pressed += () =>
+        {
+            _reset.GrabFocus();
+            _confirm.Hide();
+        };
+        _share.GetPopup().IdPressed += _ => Copy();
+
+        _add.OnList = id =>
+            _list.Items.FirstOrDefault(i => i.Ingredient.Id == id && !i.IsRemoved)?.Needed ?? 0;
+        _add.IngredientAdded += (ingredient, amount) =>
+        {
+            App.Shopping.AddAmount(ingredient.Id, amount);
+            ShowList();
+            Reveal(ingredient.Name);
+        };
+        _add.ExtraAdded += name =>
+        {
+            App.Shopping.AddExtra(name);
+            ShowList();
+            Reveal(name);
+        };
 
         // Also fires when an ancestor is shown or hidden.
         VisibilityChanged += () =>
@@ -128,22 +158,28 @@ public partial class ShoppingTab : VBoxContainer
             Reload();
     }
 
-    /// <summary>Shows what is left of the week starting on <paramref name="monday"/>.</summary>
-    public void ShowWeek(DateOnly monday)
+    /// <summary>
+    /// Starts a new list for what is left of the week starting on <paramref name="monday"/>, asking first if the
+    /// current one would lose anything.
+    /// </summary>
+    public void StartWeek(DateOnly monday)
     {
         _monday = monday;
-        _mode = Mode.PlanWeek;
         Reload();
+
+        var dates = DatesOf(Mode.PlanWeek);
+        if (dates.IsEmpty)
+            return;
+        if (_list.HasChanges)
+            Ask(Mode.PlanWeek, dates, $"Start a new list for {PlanDates.Range(dates.From, dates.To)}?", "Start new");
+        else
+            StartNew(Mode.PlanWeek, dates);
     }
 
     private static bool IsClick(InputEvent e) =>
         e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true };
 
-    private void Select(Mode mode)
-    {
-        _mode = mode;
-        Reload();
-    }
+    private static DateOnly Latest(DateOnly a, DateOnly b) => a > b ? a : b;
 
     // Applies the count as it is typed; while it is empty or 0 the last one stands, and leaving the field shows it.
     private void TypeDays(string text)
@@ -159,56 +195,91 @@ public partial class ShoppingTab : VBoxContainer
         if (int.TryParse(digits, out var days) && days > 0)
         {
             _dayCount = days;
-            Select(Mode.NextDays);
+            SetDates(Mode.NextDays);
         }
     }
 
     private void ShowDays() => _days.Text = $"{_dayCount}";
 
-    private void Reload()
+    /// <summary>The dates a chip stands for today. Empty when there are none, e.g. nothing is planned.</summary>
+    private DateRange DatesOf(Mode mode)
     {
         var today = PlanDates.Today;
-        var week = DateRange.RestOfWeek(today, _monday); // empty until the week view opened one
-        if (_mode == Mode.PlanWeek && week.IsEmpty)
-            _mode = Mode.NextWeek; // the week ended while the app stayed open
-
-        var lastPlanned = App.Plans.LastDate();
-        // Not picked yet, or gone by.
-        _custom = _custom.UpcomingOrNextWeek(today);
-        if (_day < today)
-            _day = today.AddDays(1);
-
         var includeToday = _includeToday.ButtonPressed;
-        _shown = _mode switch
+        return mode switch
         {
-            Mode.NextDays => DateRange.NextDays(today, _dayCount, includeToday),
-            Mode.Custom => _custom,
-            Mode.WholePlan => DateRange.Until(today, lastPlanned ?? today.AddDays(-1), includeToday),
-            Mode.PlanWeek => week,
             Mode.Today => DateRange.Single(today),
+            Mode.NextWeek => DateRange.NextDays(today, 7, includeToday),
+            Mode.NextDays => DateRange.NextDays(today, _dayCount, includeToday),
             Mode.OnDay => DateRange.Single(_day),
-            _ => DateRange.NextDays(today, 7, includeToday),
+            Mode.WholePlan => DateRange.Until(today, App.Plans.LastDate() ?? today.AddDays(-1), includeToday),
+            Mode.PlanWeek => DateRange.RestOfWeek(today, _monday), // empty until the week view opened one
+            _ => _list.Dates,
         };
+    }
+
+    private void SetDates(Mode mode) => SetDates(mode, DatesOf(mode));
+
+    // Keeps ticks, edits and extras.
+    private void SetDates(Mode mode, DateRange dates)
+    {
+        if (!dates.IsEmpty)
+        {
+            _mode = mode;
+            App.Shopping.SetDates(dates);
+        }
+
+        Reload();
+    }
+
+    // Before a clean list for these dates replaces the current one.
+    private void Ask(Mode mode, DateRange dates, string question, string answer)
+    {
+        _asked = (mode, dates);
+        _question.Text = $"{question} Ticks, changed amounts and added items will be cleared.";
+        _replace.Text = answer;
+        _confirm.Show();
+        _keep.GrabFocus();
+    }
+
+    private void StartNew(Mode mode, DateRange dates)
+    {
+        _mode = mode;
+        App.Shopping.Start(dates);
+        Reload();
+    }
+
+    private void Reload()
+    {
+        if (App.Shopping.Get() == null)
+            App.Shopping.Start(DateRange.NextDays(PlanDates.Today, 7));
+        _confirm.Hide();
+        ShowList();
+        ShowDates();
+        _add.Ingredients = App.Ingredients.GetAll();
+    }
+
+    private void ShowDates()
+    {
+        var dates = _list.Dates;
+        if (DatesOf(_mode) != dates)
+            _mode = Mode.Custom;
 
         foreach (var (mode, chip) in _chips)
             chip.SetPressedNoSignal(mode == _mode);
         ShowPressed(_daysBox, _mode == Mode.NextDays);
         ShowPressed(_customBox, _mode == Mode.Custom);
-        _from.Text = PlanDates.ShortDay(_custom.From);
-        _to.Text = PlanDates.ShortDay(_custom.To);
+        _from.Text = PlanDates.ShortDay(dates.From);
+        _to.Text = PlanDates.ShortDay(dates.To);
+        _chips[Mode.WholePlan].Disabled = DatesOf(Mode.WholePlan).IsEmpty;
+        _chips[Mode.WholePlan].TooltipText = _chips[Mode.WholePlan].Disabled ? "Nothing is planned for the coming days" : "";
+        var week = DatesOf(Mode.PlanWeek);
         _chips[Mode.PlanWeek].Visible = !week.IsEmpty;
         _chips[Mode.PlanWeek].Text = $"Week {PlanDates.Numeric(_monday)} – {PlanDates.Numeric(week.To)}";
         // The others say themselves whether today is in them.
-        _includeToday.Visible = _mode is not (Mode.Today or Mode.Custom or Mode.OnDay or Mode.PlanWeek);
-        _range.Text = _shown.IsEmpty ? "" : PlanDates.Range(_shown.From, _shown.To);
-
-        _divider.Visible = !_shown.IsEmpty;
-
-        _items = App.Shopping.GetItems(_shown);
-        _empty.Text = _shown.IsEmpty ? includeToday ? "Nothing is planned from today on." : "Nothing is planned after today." : "Nothing to buy for these days.";
-        _empty.Visible = _items.Count == 0;
-        _copy.Disabled = _items.All(i => i.IsBought);
-        BuildRows();
+        _includeToday.Visible = _mode is Mode.NextWeek or Mode.NextDays or Mode.WholePlan;
+        _range.Text = PlanDates.Range(dates.From, dates.To);
+        _over.Visible = dates.To < PlanDates.Today;
     }
 
     /// <summary>Makes a chip that is a panel look pressed or not.</summary>
@@ -219,43 +290,98 @@ public partial class ShoppingTab : VBoxContainer
             label.ThemeTypeVariation = pressed ? "OnAccentLabel" : "MutedLabel";
     }
 
-    private void BuildRows()
+    private void LoadList()
     {
+        _list = App.Shopping.Get()!;
+        _reset.Disabled = !_list.HasChanges;
+        _share.Disabled = ShoppingText.Format(_list).Length == 0;
+    }
+
+    private void ShowList()
+    {
+        LoadList();
+        _empty.Visible = _list.Items.Count == 0 && _list.Extras.Count == 0;
         foreach (var child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);
             child.QueueFree();
         }
 
-        foreach (var category in _items.GroupBy(i => i.Ingredient.Category.Id))
+        foreach (var category in _list.Items.GroupBy(i => i.Ingredient.Category.Id))
         {
-            if (_rows.GetChildCount() > 0)
-                _rows.AddChild(new HSeparator());
-            _rows.AddChild(new TileHeading(category.First().Ingredient.Category.Name));
+            AddHeading(category.First().Ingredient.Category.Name);
             foreach (var item in category)
-            {
-                var row = RowScene.Instantiate<ShoppingRow>();
-                _rows.AddChild(row);
-                row.ShowItem(item);
-                row.BoughtToggled += bought => SetBought(row, bought);
-            }
+                AddItem(item);
+        }
+
+        if (_list.Extras.Count > 0)
+            AddHeading(ShoppingText.Extras);
+        foreach (var extra in _list.Extras)
+            AddExtra(extra);
+    }
+
+    private void AddHeading(string text)
+    {
+        if (_rows.GetChildCount() > 0)
+            _rows.AddChild(new HSeparator());
+        _rows.AddChild(new TileHeading(text));
+    }
+
+    private void AddItem(ShoppingItem item)
+    {
+        var id = item.Ingredient.Id;
+        var row = AddRow();
+        row.ShowItem(item);
+        row.BoughtToggled += bought => Change(() => App.Shopping.SetBought(id, bought));
+        row.AmountEntered += amount => Change(() => App.Shopping.SetAmount(id, amount));
+        row.RemovedToggled += removed => Change(() => App.Shopping.SetRemoved(id, removed));
+
+        void Change(Action change)
+        {
+            change();
+            LoadList();
+            row.ShowItem(_list.Items.Single(i => i.Ingredient.Id == id));
         }
     }
 
-    // Updates the tile in place, so it keeps its focus and the list its scroll.
-    private void SetBought(ShoppingRow row, bool bought)
+    private void AddExtra(ShoppingExtra extra)
     {
-        App.Shopping.SetBought(_shown, row.IngredientId, bought);
-        _items = App.Shopping.GetItems(_shown);
-        row.ShowItem(_items.Single(i => i.Ingredient.Id == row.IngredientId));
-        _copy.Disabled = _items.All(i => i.IsBought);
+        var row = AddRow();
+        row.ShowExtra(extra);
+        row.BoughtToggled += bought => Change(() => App.Shopping.SetExtraBought(extra.Id, bought));
+        row.RemovedToggled += removed => Change(() => App.Shopping.SetExtraRemoved(extra.Id, removed));
+
+        void Change(Action change)
+        {
+            change();
+            LoadList();
+            row.ShowExtra(_list.Extras.Single(e => e.Id == extra.Id));
+        }
+    }
+
+    // A row reports a change and is updated in place, so it keeps its focus and the list its scroll.
+    private ShoppingRow AddRow()
+    {
+        var row = RowScene.Instantiate<ShoppingRow>();
+        _rows.AddChild(row);
+        return row;
+    }
+
+    // Scrolls to what was just added, once the rebuilt rows have their places.
+    private async void Reveal(string name)
+    {
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (_rows.GetChildren().OfType<ShoppingRow>().LastOrDefault(
+                r => r.ItemName.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } row)
+            _scroll.EnsureControlVisible(row);
     }
 
     private async void Copy()
     {
-        DisplayServer.ClipboardSet(ShoppingText.Format(_items));
-        _copy.Text = "Copied";
+        DisplayServer.ClipboardSet(ShoppingText.Format(_list));
+        _share.Text = "Copied";
         await ToSignal(GetTree().CreateTimer(2), SceneTreeTimer.SignalName.Timeout);
-        _copy.Text = "Copy";
+        _share.Text = "Share";
     }
 }
