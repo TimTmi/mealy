@@ -416,6 +416,15 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxFlat" id="DropdownSelected"]
+bg_color = Color(0.961, 0.773, 0.259, 0.2)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxEmpty" id="DropdownEmpty"]
+
 [sub_resource type="StyleBoxFlat" id="PopupPanel"]
 content_margin_left = 6.0
 content_margin_top = 6.0
@@ -780,6 +789,23 @@ DayGrid/constants/v_separation = 18
 DayToday/base_type = &"PanelContainer"
 DayToday/styles/focus = SubResource("LineEditFocus")
 DayToday/styles/panel = SubResource("DayToday")
+DropdownList/base_type = &"ItemList"
+DropdownList/colors/font_color = Color(0.925, 0.91, 0.882, 1)
+DropdownList/colors/font_hovered_color = Color(0.925, 0.91, 0.882, 1)
+DropdownList/colors/font_hovered_selected_color = Color(0.925, 0.91, 0.882, 1)
+DropdownList/colors/font_selected_color = Color(0.925, 0.91, 0.882, 1)
+DropdownList/constants/h_separation = 12
+DropdownList/constants/icon_margin = 6
+DropdownList/constants/v_separation = 12
+DropdownList/styles/cursor = SubResource("DropdownEmpty")
+DropdownList/styles/cursor_unfocused = SubResource("DropdownEmpty")
+DropdownList/styles/focus = SubResource("DropdownEmpty")
+DropdownList/styles/hovered = SubResource("PopupHover")
+DropdownList/styles/hovered_selected = SubResource("DropdownSelected")
+DropdownList/styles/hovered_selected_focus = SubResource("DropdownSelected")
+DropdownList/styles/panel = SubResource("DropdownEmpty")
+DropdownList/styles/selected = SubResource("DropdownSelected")
+DropdownList/styles/selected_focus = SubResource("DropdownSelected")
 ErrorLabel/base_type = &"Label"
 ErrorLabel/colors/font_color = Color(0.949, 0.545, 0.51, 1)
 HSeparator/constants/separation = 13

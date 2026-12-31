@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Ui/ShoppingAdd.cs" id="1_add"]
+[ext_resource type="Texture2D" path="res://Icons/Plus.svg" id="2_plus"]
+[ext_resource type="Texture2D" path="res://Icons/Check.svg" id="3_confirm"]
+[ext_resource type="Texture2D" path="res://Icons/ChevronLeft.svg" id="4_back"]
+
+[node name="ShoppingAdd" type="Button"]
+size_flags_horizontal = 0
+theme_type_variation = &"Chip"
+text = "Add item"
+icon = ExtResource("2_plus")
+script = ExtResource("1_add")
+
+[node name="Dropdown" type="PopupPanel" parent="."]
+unique_name_in_owner = true
+transparent_bg = true
+transparent = true
+visible = false
+
+[node name="Layout" type="VBoxContainer" parent="Dropdown"]
+
+[node name="Picking" type="VBoxContainer" parent="Dropdown/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Text" type="LineEdit" parent="Dropdown/Layout/Picking"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Search or type anything, e.g. soap"
+max_length = 100
+
+[node name="Items" type="ItemList" parent="Dropdown/Layout/Picking"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"DropdownList"
+
+[node name="Entering" type="VBoxContainer" parent="Dropdown/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Dropdown/Layout/Entering"]
+layout_mode = 2
+
+[node name="Back" type="Button" parent="Dropdown/Layout/Entering/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Back to all items"
+theme_type_variation = &"IconButton"
+icon = ExtResource("4_back")
+
+[node name="Icon" type="TextureRect" parent="Dropdown/Layout/Entering/Header"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Dropdown/Layout/Entering/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+
+[node name="Fields" type="HBoxContainer" parent="Dropdown/Layout/Entering"]
+layout_mode = 2
+
+[node name="Amount" type="LineEdit" parent="Dropdown/Layout/Entering/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Amount"
+max_length = 12
+select_all_on_focus = true
+virtual_keyboard_type = 2
+
+[node name="Unit" type="Label" parent="Dropdown/Layout/Entering/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Confirm" type="Button" parent="Dropdown/Layout/Entering/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Add to the list"
+theme_type_variation = &"IconButton"
+icon = ExtResource("3_confirm")
+
+[node name="OnList" type="Label" parent="Dropdown/Layout/Entering"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text_overrun_behavior = 3
+
+[node name="Error" type="Label" parent="Dropdown/Layout/Entering"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+text = "Enter an amount above 0."

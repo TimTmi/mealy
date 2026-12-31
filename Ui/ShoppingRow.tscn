@@ -1,7 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Ui/ShoppingRow.cs" id="1_row"]
-[ext_resource type="Texture2D" path="res://Icons/X.svg" id="2_clear"]
+[ext_resource type="Texture2D" path="res://Icons/X.svg" id="2_x"]
+[ext_resource type="Script" path="res://Ui/StruckLabel.cs" id="3_struck"]
+[ext_resource type="Texture2D" path="res://Icons/Pencil.svg" id="4_edit"]
+[ext_resource type="Texture2D" path="res://Icons/Trash.svg" id="5_remove"]
+[ext_resource type="Texture2D" path="res://Icons/Undo.svg" id="6_undo"]
+[ext_resource type="Texture2D" path="res://Icons/Check.svg" id="7_confirm"]
 
 [node name="ShoppingRow" type="PanelContainer"]
 focus_mode = 2
@@ -9,15 +14,22 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"Tile"
 script = ExtResource("1_row")
 
-[node name="Inset" type="MarginContainer" parent="."]
-layout_mode = 2
-theme_type_variation = &"TileInset"
-
-[node name="Layout" type="HBoxContainer" parent="Inset"]
+[node name="View" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TileLayout"
 
-[node name="Check" type="CheckBox" parent="Inset/Layout"]
+[node name="Info" type="VBoxContainer" parent="View"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"ShoppingAmounts"
+
+[node name="Main" type="HBoxContainer" parent="View/Info"]
+layout_mode = 2
+theme_type_variation = &"TileLayout"
+
+[node name="Check" type="CheckBox" parent="View/Info/Main"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -26,28 +38,150 @@ mouse_filter = 2
 theme_type_variation = &"ShoppingCheck"
 text_overrun_behavior = 3
 
-[node name="Amounts" type="VBoxContainer" parent="Inset/Layout"]
+[node name="Removed" type="Label" parent="View/Info/Main"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"ShoppingAmounts"
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+clip_text = true
+text_overrun_behavior = 3
+script = ExtResource("3_struck")
 
-[node name="Amount" type="Label" parent="Inset/Layout/Amounts"]
+[node name="Amount" type="Label" parent="View/Info/Main"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 2
 
-[node name="Bought" type="Label" parent="Inset/Layout/Amounts"]
+[node name="Bought" type="Label" parent="View/Info"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="Clear" type="Button" parent="Inset/Layout"]
+[node name="Plan" type="Label" parent="View/Info"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Actions" type="HBoxContainer" parent="View"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Clear" type="Button" parent="View/Actions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Clear what was bought"
 theme_type_variation = &"TileButton"
-icon = ExtResource("2_clear")
+icon = ExtResource("2_x")
+
+[node name="Edit" type="Button" parent="View/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Change the amount, or remove"
+theme_type_variation = &"TileButton"
+icon = ExtResource("4_edit")
+
+[node name="Remove" type="Button" parent="View/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Remove from the list"
+theme_type_variation = &"TileButton"
+icon = ExtResource("5_remove")
+
+[node name="Restore" type="Button" parent="View/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Put back on the list"
+theme_type_variation = &"TileButton"
+icon = ExtResource("6_undo")
+
+[node name="Editing" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Editing"]
+unique_name_in_owner = true
+layout_mode = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Row" type="HBoxContainer" parent="Editing"]
+layout_mode = 2
+
+[node name="Field" type="LineEdit" parent="Editing/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Amount"
+max_length = 12
+select_all_on_focus = true
+virtual_keyboard_type = 2
+
+[node name="Unit" type="Label" parent="Editing/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Actions" type="HBoxContainer" parent="Editing/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="RemoveEdited" type="Button" parent="Editing/Row/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Remove from the list"
+theme_type_variation = &"TileButton"
+icon = ExtResource("5_remove")
+
+[node name="UsePlan" type="Button" parent="Editing/Row/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Back to the plan's amount"
+theme_type_variation = &"TileButton"
+icon = ExtResource("6_undo")
+
+[node name="Confirm" type="Button" parent="Editing/Row/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Save"
+theme_type_variation = &"TileButton"
+icon = ExtResource("7_confirm")
+
+[node name="Cancel" type="Button" parent="Editing/Row/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Cancel"
+theme_type_variation = &"TileButton"
+icon = ExtResource("2_x")
+
+[node name="Error" type="Label" parent="Editing"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+text = "Enter an amount above 0."
+clip_text = true
+text_overrun_behavior = 3

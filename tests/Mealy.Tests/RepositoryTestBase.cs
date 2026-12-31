@@ -37,7 +37,7 @@ public abstract class RepositoryTestBase : IDisposable
         Ingredients = new IngredientRepository(Db, Units, IngredientCategories);
         Dishes = new DishRepository(Db, Ingredients, DishCategories);
         Plans = new PlanRepository(Db, MealTypes, Dishes);
-        Shopping = new ShoppingRepository(Db, Plans);
+        Shopping = new ShoppingRepository(Db, Plans, Ingredients);
 
         using var command = Db.Connection.CreateCommand();
         command.CommandText = "DELETE FROM dish; DELETE FROM ingredient";
