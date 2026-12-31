@@ -10,8 +10,13 @@ public sealed class DatabaseTests : IDisposable
     private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
     private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
 
-    // Back to before v9: dishes can't be favourites.
-    private const string UndoV9 = """
+    // Back to before v10: nothing records what was bought.
+    private const string UndoV10 = """
+        DROP TABLE shopping_bought;
+        """;
+
+    // Back to before v9: also dishes can't be favourites.
+    private const string UndoV9 = UndoV10 + """
         ALTER TABLE dish DROP COLUMN is_favorite;
         """;
 
@@ -387,6 +392,17 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
         Assert.Equal(dishes, Scalar<long>(migrated, "SELECT count(*) FROM dish WHERE is_favorite = 0"));
         Assert.True(dishes > 0);
+    }
+
+    [Fact]
+    public void Migrate_V9_AddsEmptyBoughtTable()
+    {
+        using (var db = new Database(_path))
+            Execute(db, UndoV10 + "PRAGMA user_version = 9;");
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM shopping_bought"));
     }
 
     private static void InsertIngredient(Database db, Guid id, string unitId) =>

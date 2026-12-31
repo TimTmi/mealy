@@ -8,6 +8,7 @@
 [ext_resource type="Theme" uid="uid://ivurlggmbe8q" path="res://Ui/Theme.tres" id="6_theme"]
 [ext_resource type="PackedScene" path="res://Ui/Library.tscn" id="7_library"]
 [ext_resource type="PackedScene" uid="uid://tuyiofqo67fh" path="res://Ui/PlanTab.tscn" id="8_plan"]
+[ext_resource type="PackedScene" path="res://Ui/ShoppingTab.tscn" id="9_shopping"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_nav"]
 
@@ -94,14 +95,6 @@ layout_mode = 1
 [node name="Dishes" parent="Background/Shell/Content" unique_id=731986186 instance=ExtResource("7_library")]
 layout_mode = 1
 
-[node name="Shopping" type="Label" parent="Background/Shell/Content" unique_id=1469865853]
+[node name="Shopping" parent="Background/Shell/Content" unique_id=1469865853 instance=ExtResource("9_shopping")]
+visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "Shopping — list (phase 5)"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3

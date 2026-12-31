@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 9;
+    public const int SchemaVersion = 10;
 
     public SqliteConnection Connection { get; }
 
@@ -96,6 +96,11 @@ public sealed class Database : IDisposable
         if (version < 9)
         {
             Execute(SchemaV9);
+        }
+
+        if (version < 10)
+        {
+            Execute(SchemaV10);
         }
 
         if (version < SchemaVersion)
@@ -301,6 +306,17 @@ public sealed class Database : IDisposable
 
     private const string SchemaV9 = """
         ALTER TABLE dish ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1));
+        """;
+
+    // What was bought for a planned day (D20). Not tied to the plan row, which is replaced when a day is cleared.
+    private const string SchemaV10 = """
+        CREATE TABLE shopping_bought (
+            date          TEXT NOT NULL CHECK (date IS strftime('%Y-%m-%d', date)),
+            ingredient_id TEXT NOT NULL REFERENCES ingredient (id) ON DELETE CASCADE,
+            amount        TEXT NOT NULL,
+            PRIMARY KEY (date, ingredient_id)
+        ) STRICT;
+        CREATE INDEX ix_shopping_bought_ingredient_id ON shopping_bought (ingredient_id);
         """;
 
     // Frozen v6 step, run before SchemaV6: the same renaming as RenameDuplicateIngredientsV3, for dishes.

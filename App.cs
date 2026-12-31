@@ -19,7 +19,8 @@ public partial class App : Control
     public IOrderedRepository<MealType> MealTypes { get; private set; } = null!;
     public IRepository<Ingredient> Ingredients { get; private set; } = null!;
     public DishRepository Dishes { get; private set; } = null!;
-    public IRepository<Plan> Plans { get; private set; } = null!;
+    public PlanRepository Plans { get; private set; } = null!;
+    public ShoppingRepository Shopping { get; private set; } = null!;
 
     public override void _EnterTree()
     {
@@ -50,6 +51,7 @@ public partial class App : Control
         Ingredients = ingredients;
         Dishes = dishes;
         Plans = new PlanRepository(_database, mealTypes, dishes);
+        Shopping = new ShoppingRepository(_database, Plans);
     }
 
     public override void _ExitTree()

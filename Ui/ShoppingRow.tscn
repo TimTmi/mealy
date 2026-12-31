@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Ui/ShoppingRow.cs" id="1_row"]
+[ext_resource type="Texture2D" path="res://Icons/X.svg" id="2_clear"]
+
+[node name="ShoppingRow" type="PanelContainer"]
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Tile"
+script = ExtResource("1_row")
+
+[node name="Inset" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"TileInset"
+
+[node name="Layout" type="HBoxContainer" parent="Inset"]
+layout_mode = 2
+theme_type_variation = &"TileLayout"
+
+[node name="Check" type="CheckBox" parent="Inset/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"ShoppingCheck"
+text_overrun_behavior = 3
+
+[node name="Amounts" type="VBoxContainer" parent="Inset/Layout"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ShoppingAmounts"
+
+[node name="Amount" type="Label" parent="Inset/Layout/Amounts"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="Bought" type="Label" parent="Inset/Layout/Amounts"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+horizontal_alignment = 2
+
+[node name="Clear" type="Button" parent="Inset/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Clear what was bought"
+theme_type_variation = &"TileButton"
+icon = ExtResource("2_clear")

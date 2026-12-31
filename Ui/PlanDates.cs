@@ -22,11 +22,20 @@ public static class PlanDates
     /// <summary>"30/12": day then month, numbers only.</summary>
     public static string Numeric(DateOnly date) => date.ToString("dd/MM", English);
 
+    /// <summary>"Wed 30/12".</summary>
+    public static string ShortDay(DateOnly date) => $"{Weekday(date)} {Numeric(date)}";
+
     /// <summary>"30/12/2026".</summary>
     public static string Full(DateOnly date) => date.ToString("dd/MM/yyyy", English);
 
+    /// <summary>"January 2027".</summary>
+    public static string Month(DateOnly date) => date.ToString("MMMM yyyy", English);
+
     /// <summary>"28/12/2026 – 03/01/2027".</summary>
-    public static string Week(DateOnly start) => $"{Full(start)} – {Full(start.AddDays(6))}";
+    public static string Week(DateOnly start) => Range(start, start.AddDays(6));
+
+    /// <summary>"01/01/2027 – 07/01/2027"; a single day once.</summary>
+    public static string Range(DateOnly from, DateOnly to) => from == to ? Full(from) : $"{Full(from)} – {Full(to)}";
 
     /// <summary>
     /// How long ago <paramref name="date"/> was, in broad steps: "Today", "Yesterday", "2–6 days ago", "Last week",

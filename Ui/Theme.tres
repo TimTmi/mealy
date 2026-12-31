@@ -35,6 +35,89 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="CalendarDayPressed"]
+content_margin_left = 6.0
+content_margin_top = 12.0
+content_margin_right = 6.0
+content_margin_bottom = 12.0
+bg_color = Color(0.961, 0.773, 0.259, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="ChipBox"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+bg_color = Color(0.141, 0.133, 0.118, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="ChipBoxPressed"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+bg_color = Color(0.961, 0.773, 0.259, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="ChipEdit"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.086, 0.082, 0.075, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="ChipEditFocus"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.086, 0.082, 0.075, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.925, 0.91, 0.882, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="ChipDateHover"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.2, 0.192, 0.173, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="ChipDateFocus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.925, 0.91, 0.882, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [sub_resource type="StyleBoxFlat" id="ChipHover"]
 content_margin_left = 18.0
 content_margin_top = 12.0
@@ -591,6 +674,17 @@ CardTitle/colors/icon_normal_color = Color(0.961, 0.773, 0.259, 1)
 CardTitle/constants/h_separation = 6
 CardTitle/font_sizes/font_size = 18
 CardTitle/styles/normal = SubResource("CardTitle")
+CalendarDay/base_type = &"Chip"
+CalendarDay/colors/font_color = Color(0.925, 0.91, 0.882, 1)
+CalendarDay/colors/font_focus_color = Color(0.925, 0.91, 0.882, 1)
+CalendarDay/styles/disabled = SubResource("TileButtonNormal")
+CalendarDay/styles/hover = SubResource("TileButtonHover")
+CalendarDay/styles/hover_pressed = SubResource("CalendarDayPressed")
+CalendarDay/styles/normal = SubResource("TileButtonNormal")
+CalendarDay/styles/pressed = SubResource("CalendarDayPressed")
+CalendarGrid/base_type = &"GridContainer"
+CalendarGrid/constants/h_separation = 0
+CalendarGrid/constants/v_separation = 0
 CheckBox/colors/checkbox_checked_color = Color(0.961, 0.773, 0.259, 1)
 CheckBox/colors/checkbox_unchecked_color = Color(0.639, 0.62, 0.58, 1)
 CheckBox/colors/font_color = Color(0.639, 0.62, 0.58, 1)
@@ -627,6 +721,34 @@ Chip/styles/hover = SubResource("ChipHover")
 Chip/styles/hover_pressed = SubResource("ChipHoverPressed")
 Chip/styles/normal = SubResource("ChipNormal")
 Chip/styles/pressed = SubResource("ChipPressed")
+ShoppingCheck/base_type = &"CheckBox"
+ShoppingCheck/colors/font_color = Color(0.925, 0.91, 0.882, 1)
+ShoppingCheck/colors/font_focus_color = Color(0.925, 0.91, 0.882, 1)
+ShoppingCheck/colors/font_hover_pressed_color = Color(0.639, 0.62, 0.58, 1)
+ShoppingCheck/colors/font_pressed_color = Color(0.639, 0.62, 0.58, 1)
+ChipBox/base_type = &"PanelContainer"
+ChipBox/styles/panel = SubResource("ChipBox")
+ChipBoxPressed/base_type = &"PanelContainer"
+ChipBoxPressed/styles/panel = SubResource("ChipBoxPressed")
+ChipDate/base_type = &"Button"
+ChipDate/colors/font_color = Color(0.925, 0.91, 0.882, 1)
+ChipDate/colors/font_focus_color = Color(0.925, 0.91, 0.882, 1)
+ChipDate/colors/font_hover_color = Color(0.925, 0.91, 0.882, 1)
+ChipDate/colors/font_hover_pressed_color = Color(0.925, 0.91, 0.882, 1)
+ChipDate/colors/font_pressed_color = Color(0.925, 0.91, 0.882, 1)
+ChipDate/styles/focus = SubResource("ChipDateFocus")
+ChipDate/styles/hover = SubResource("ChipDateHover")
+ChipDate/styles/hover_pressed = SubResource("ChipDateHover")
+ChipDate/styles/normal = SubResource("ChipEdit")
+ChipDate/styles/pressed = SubResource("ChipEdit")
+ChipEdit/base_type = &"LineEdit"
+ChipEdit/constants/minimum_character_width = 3
+ChipEdit/styles/focus = SubResource("ChipEditFocus")
+ChipEdit/styles/normal = SubResource("ChipEdit")
+OnAccentLabel/base_type = &"Label"
+OnAccentLabel/colors/font_color = Color(0.102, 0.094, 0.078, 1)
+ShoppingAmounts/base_type = &"VBoxContainer"
+ShoppingAmounts/constants/separation = 0
 ChipTinted/base_type = &"Chip"
 ChipTinted/styles/disabled = SubResource("ChipTintedNormal")
 ChipTinted/styles/hover = SubResource("ChipTintedHover")
@@ -761,6 +883,7 @@ PopupMenu/colors/font_hover_color = Color(0.925, 0.91, 0.882, 1)
 PopupMenu/constants/v_separation = 12
 PopupMenu/styles/hover = SubResource("PopupHover")
 PopupMenu/styles/panel = SubResource("PopupPanel")
+PopupPanel/styles/panel = SubResource("PopupPanel")
 Shell/base_type = &"BoxContainer"
 Shell/constants/separation = 12
 Swatch/base_type = &"Button"

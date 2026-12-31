@@ -26,6 +26,7 @@ public abstract class RepositoryTestBase : IDisposable
     protected readonly IngredientRepository Ingredients;
     protected readonly DishRepository Dishes;
     protected readonly PlanRepository Plans;
+    protected readonly ShoppingRepository Shopping;
 
     protected RepositoryTestBase()
     {
@@ -36,6 +37,7 @@ public abstract class RepositoryTestBase : IDisposable
         Ingredients = new IngredientRepository(Db, Units, IngredientCategories);
         Dishes = new DishRepository(Db, Ingredients, DishCategories);
         Plans = new PlanRepository(Db, MealTypes, Dishes);
+        Shopping = new ShoppingRepository(Db, Plans);
 
         using var command = Db.Connection.CreateCommand();
         command.CommandText = "DELETE FROM dish; DELETE FROM ingredient";
