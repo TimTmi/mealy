@@ -24,6 +24,7 @@ public partial class PlanTab : VBoxContainer
 
         _week.DayRequested += OpenDay;
         _week.DishesRequested += GoToDishes;
+        _week.ShoppingRequested += () => ((ShoppingTab)Shell.Of(this).Navigate("Shopping")).ShowWeek(_week.Start);
         _editor.Closed += CloseDay;
         _editor.PickRequested += OpenPicker;
         _picker.Picked += id =>

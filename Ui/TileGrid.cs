@@ -8,7 +8,7 @@ namespace mealy.Ui;
 /// <summary>
 /// Grid of equal-width tiles: as many columns as fit at <see cref="MinTileWidth"/>, at least one and at most
 /// <see cref="MaxColumns"/> (0 = no limit); each row as tall as its tallest tile. A <see cref="TileHeading"/>
-/// child starts a new row and spans the full width. Gaps are the theme's <c>h_separation</c> and <c>v_separation</c>.
+/// or <see cref="HSeparator"/> child starts a new row and spans the full width. Gaps are the theme's <c>h_separation</c> and <c>v_separation</c>.
 /// </summary>
 public partial class TileGrid : Container
 {
@@ -63,7 +63,7 @@ public partial class TileGrid : Container
         foreach (var child in Children())
         {
             started = true;
-            if (child is TileHeading)
+            if (child is TileHeading or HSeparator)
             {
                 EndRow();
                 var height = child.GetCombinedMinimumSize().Y;

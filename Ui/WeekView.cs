@@ -15,12 +15,14 @@ public partial class WeekView : PanelContainer
     private static readonly PackedScene DayScene = GD.Load<PackedScene>("res://Ui/DayBlock.tscn");
 
     private Button _title = null!;
+    private Button _shopping = null!;
     private Control _noDishes = null!;
     private ScrollContainer _scroll = null!;
     private readonly List<DayBlock> _days = [];
 
     public event Action<DateOnly>? DayRequested;
     public event Action? DishesRequested;
+    public event Action? ShoppingRequested;
 
     /// <summary>The Monday of the week shown.</summary>
     public DateOnly Start { get; private set; } = PlanDates.WeekStart(PlanDates.Today);
@@ -30,6 +32,8 @@ public partial class WeekView : PanelContainer
     public override void _Ready()
     {
         _title = GetNode<Button>("%Title");
+        _shopping = GetNode<Button>("%Shopping");
+        _shopping.Pressed += () => ShoppingRequested?.Invoke();
         _noDishes = GetNode<Control>("%NoDishes");
         _scroll = GetNode<ScrollContainer>("%Scroll");
         GetNode<Button>("%Previous").Pressed += () => ShowWeek(Start.AddDays(-7));
@@ -82,7 +86,9 @@ public partial class WeekView : PanelContainer
     {
         _title.Text = PlanDates.Week(Start);
         var end = Start.AddDays(6);
-        var plans = App.Plans.GetAll().Where(p => p.Date >= Start && p.Date <= end).ToDictionary(p => p.Date);
+        _shopping.Disabled = end < PlanDates.Today;
+        _shopping.TooltipText = _shopping.Disabled ? "This week is over" : "";
+        var plans = App.Plans.GetBetween(Start, end).ToDictionary(p => p.Date);
         for (var i = 0; i < _days.Count; i++)
         {
             var date = Start.AddDays(i);
