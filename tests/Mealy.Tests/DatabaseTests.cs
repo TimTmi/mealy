@@ -1,4 +1,5 @@
 using mealy.Repositories;
+using mealy.Settings;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -10,8 +11,13 @@ public sealed class DatabaseTests : IDisposable
     private const string ProduceId = "b9b283b7-6eea-4bc4-bf61-bd722cc41a74";
     private const string MainId = "69fea21d-7a2e-472c-8b36-f92c3e0633e5";
 
-    // Back to before v11: no list, only what was bought per day.
-    private const string UndoV11 = """
+    // Back to before v12: no settings.
+    private const string UndoV12 = """
+        DROP TABLE settings;
+        """;
+
+    // Back to before v11: also no list, only what was bought per day.
+    private const string UndoV11 = UndoV12 + """
         DROP TABLE shopping_extra;
         DROP TABLE shopping_item;
         DROP TABLE shopping_list;
@@ -452,6 +458,30 @@ public sealed class DatabaseTests : IDisposable
         Assert.Contains(before, row => row.StartsWith("meal_dish "));
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM sqlite_master WHERE name = 'shopping_bought'"));
         Assert.Equal(0, Scalar<long>(migrated, "SELECT count(*) FROM shopping_item"));
+    }
+
+    [Fact]
+    public void OpeningV11Database_AddsDefaultSettings_KeepingTheShoppingList()
+    {
+        using (var db = new Database(_path))
+        {
+            Execute(db, UndoV12 + """
+                PRAGMA user_version = 11;
+                INSERT INTO shopping_list VALUES (1, '2027-01-02', '2027-01-08');
+                INSERT INTO shopping_extra (id, position, name) VALUES ('ca6e3fab-7b6b-431a-99cf-c64db3fe5b0c', 0, 'Soap');
+                """);
+        }
+
+        using var migrated = new Database(_path);
+        Assert.Equal(Database.SchemaVersion, Scalar<long>(migrated, "PRAGMA user_version"));
+        Assert.Equal(
+            new UserSettings(7, ShopsWholePlan: false, IncludesToday: false, DayOfWeek.Monday),
+            new SettingsRepository(migrated).Get());
+        Assert.Equal(
+            ["2027-01-02", "2027-01-08", "Soap"],
+            Names(migrated, "SELECT from_date FROM shopping_list UNION ALL SELECT to_date FROM shopping_list UNION ALL SELECT name FROM shopping_extra"));
+        Assert.Equal(33, Scalar<long>(migrated, "SELECT count(*) FROM ingredient"));
+        Assert.Equal(23, Scalar<long>(migrated, "SELECT count(*) FROM dish"));
     }
 
     private static void InsertIngredient(Database db, Guid id, string unitId) =>

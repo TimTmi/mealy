@@ -1,0 +1,226 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Ui/SettingsTab.cs" id="1_tab"]
+[ext_resource type="PackedScene" path="res://Ui/DaysChip.tscn" id="2_days"]
+[ext_resource type="Texture2D" uid="uid://8e0eil3jre8d" path="res://Icons/ShoppingCart.svg" id="3_shopping"]
+[ext_resource type="Texture2D" uid="uid://unxobciri3lo" path="res://Icons/Calendar.svg" id="4_calendar"]
+[ext_resource type="Texture2D" path="res://Icons/Trash.svg" id="5_clear"]
+
+[node name="Settings" type="ScrollContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+script = ExtResource("1_tab")
+
+[node name="Cards" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Page"
+
+[node name="Shopping" type="PanelContainer" parent="Cards"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="Layout" type="VBoxContainer" parent="Cards/Shopping"]
+layout_mode = 2
+theme_type_variation = &"CardLayout"
+
+[node name="Title" type="Button" parent="Cards/Shopping/Layout"]
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"CardTitle"
+text = "Shopping"
+icon = ExtResource("3_shopping")
+alignment = 0
+
+[node name="Divider" type="HSeparator" parent="Cards/Shopping/Layout"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="About" type="Label" parent="Cards/Shopping/Layout"]
+layout_mode = 2
+text = "A new shopping list covers:"
+autowrap_mode = 3
+
+[node name="Ranges" type="FlowContainer" parent="Cards/Shopping/Layout"]
+layout_mode = 2
+theme_type_variation = &"ChipFlow"
+
+[node name="NextDays" parent="Cards/Shopping/Layout/Ranges" instance=ExtResource("2_days")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipBoxOutlined"
+
+[node name="WholePlan" type="Button" parent="Cards/Shopping/Layout/Ranges"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+toggle_mode = true
+text = "Whole plan"
+
+[node name="IncludeToday" type="CheckBox" parent="Cards/Shopping/Layout/Ranges"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Include today"
+
+[node name="Note" type="Label" parent="Cards/Shopping/Layout"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Used when a list starts by itself: the first one, and after clearing. The current list keeps its dates."
+autowrap_mode = 3
+
+[node name="Calendar" type="PanelContainer" parent="Cards"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="Layout" type="VBoxContainer" parent="Cards/Calendar"]
+layout_mode = 2
+theme_type_variation = &"CardLayout"
+
+[node name="Title" type="Button" parent="Cards/Calendar/Layout"]
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"CardTitle"
+text = "Calendar"
+icon = ExtResource("4_calendar")
+alignment = 0
+
+[node name="Divider" type="HSeparator" parent="Cards/Calendar/Layout"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="About" type="Label" parent="Cards/Calendar/Layout"]
+layout_mode = 2
+text = "The week starts on:"
+autowrap_mode = 3
+
+[node name="Days" type="FlowContainer" parent="Cards/Calendar/Layout"]
+layout_mode = 2
+theme_type_variation = &"ChipFlow"
+
+[node name="Monday" type="Button" parent="Cards/Calendar/Layout/Days"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+toggle_mode = true
+text = "Monday"
+
+[node name="Sunday" type="Button" parent="Cards/Calendar/Layout/Days"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+toggle_mode = true
+text = "Sunday"
+
+[node name="Data" type="PanelContainer" parent="Cards"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="Layout" type="VBoxContainer" parent="Cards/Data"]
+layout_mode = 2
+theme_type_variation = &"CardLayout"
+
+[node name="Title" type="Button" parent="Cards/Data/Layout"]
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"CardTitle"
+text = "Clear data"
+icon = ExtResource("5_clear")
+alignment = 0
+
+[node name="Divider" type="HSeparator" parent="Cards/Data/Layout"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="About" type="Label" parent="Cards/Data/Layout"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "What depends on it goes too: ingredients take the dishes along, dishes the plan, and the plan the shopping list. A backup is saved first."
+autowrap_mode = 3
+
+[node name="Scopes" type="FlowContainer" parent="Cards/Data/Layout"]
+layout_mode = 2
+theme_type_variation = &"ChipFlow"
+
+[node name="ClearShopping" type="Button" parent="Cards/Data/Layout/Scopes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+text = "Shopping"
+
+[node name="ClearPlan" type="Button" parent="Cards/Data/Layout/Scopes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+text = "Plan"
+
+[node name="ClearDishes" type="Button" parent="Cards/Data/Layout/Scopes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+text = "Dishes"
+
+[node name="ClearIngredients" type="Button" parent="Cards/Data/Layout/Scopes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+text = "Ingredients"
+
+[node name="ClearAll" type="Button" parent="Cards/Data/Layout/Scopes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+text = "Everything"
+
+[node name="Confirm" type="HBoxContainer" parent="Cards/Data/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+
+[node name="Question" type="Label" parent="Cards/Data/Layout/Confirm"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="Clear" type="Button" parent="Cards/Data/Layout/Confirm"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ChipOutlined"
+text = "Clear"
+
+[node name="Keep" type="Button" parent="Cards/Data/Layout/Confirm"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ChipOutlined"
+text = "Keep my data"
+
+[node name="Done" type="Label" parent="Cards/Data/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
+
+[node name="Error" type="Label" parent="Cards/Data/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_type_variation = &"ErrorLabel"
+autowrap_mode = 3
+
+[node name="OpenBackups" type="Button" parent="Cards/Data/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"ChipOutlined"
+text = "Open backup folder"

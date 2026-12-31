@@ -6,7 +6,7 @@ using Godot;
 namespace mealy.Ui;
 
 /// <summary>
-/// The Plan home (design.md → Screens & navigation): one week, Monday first (D18), one read-only block per day,
+/// The Plan home (design.md → Screens & navigation): one week from its first day (D23), one read-only block per day,
 /// at most 4 across (4 × 2 when wide), centred vertically. The arrows beside the week's range move it; a day
 /// block asks for the day editor. It opens on the current week.
 /// </summary>
@@ -24,8 +24,11 @@ public partial class WeekView : PanelContainer
     public event Action? DishesRequested;
     public event Action? ShoppingRequested;
 
-    /// <summary>The Monday of the week shown.</summary>
-    public DateOnly Start { get; private set; } = PlanDates.WeekStart(PlanDates.Today);
+    /// <summary>The first day of the week shown.</summary>
+    public DateOnly Start { get; private set; } = PlanDates.Today; // its week, once loaded
+
+    /// <summary>Whether today is in the week shown.</summary>
+    public bool ShowsToday => Block(PlanDates.Today) != null;
 
     private App App => (App)GetTree().CurrentScene;
 
@@ -50,17 +53,18 @@ public partial class WeekView : PanelContainer
         }
     }
 
-    /// <summary>Reloads the week's plans; without any dishes it points to the Dishes tab.</summary>
+    /// <summary>Reloads the week's plans and which day weeks start on; without any dishes it points to the Dishes tab.</summary>
     public void Reload(bool hasDishes)
     {
         _noDishes.Visible = !hasDishes;
+        Start = PlanDates.Realign(Start, App.Settings.Get().WeekStart, PlanDates.Today);
         Render();
     }
 
     /// <summary>Shows the week <paramref name="date"/> is in.</summary>
     public void ShowWeek(DateOnly date)
     {
-        Start = PlanDates.WeekStart(date);
+        Start = PlanDates.WeekStart(date, App.Settings.Get().WeekStart);
         Render();
     }
 

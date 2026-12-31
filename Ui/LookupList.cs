@@ -50,6 +50,16 @@ public partial class LookupList : PanelContainer
             show: ShowRow,
             modeChanged: () => SetError(""),
             rowsChanged: UpdateEmpty);
+
+        // Clearing data changes the lists too. Also fires when an ancestor (the Lists tab) is shown or hidden.
+        VisibilityChanged += () =>
+        {
+            if (!IsVisibleInTree())
+                return;
+            _items = _load();
+            SetError("");
+            _rows.QueueRender();
+        };
     }
 
     /// <summary>A plain lookup: a name only.</summary>

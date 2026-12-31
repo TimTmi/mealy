@@ -5,7 +5,7 @@ using Godot;
 namespace mealy.Ui;
 
 /// <summary>
-/// A month calendar in a popup, Monday first (D18), to pick one day. The arrows move it by a month; days before the
+/// A month calendar in a popup, from the first day of the week (D23), to pick one day. The arrows move it by a month; days before the
 /// first allowed one can't be picked. Picking a day closes it.
 /// </summary>
 public partial class DayCalendar : PopupPanel
@@ -15,7 +15,10 @@ public partial class DayCalendar : PopupPanel
     private Label _title = null!;
     private Button _previous = null!;
     private readonly List<Button> _cells = [];
+    private readonly List<Label> _weekdays = [];
+    private DayOfWeek _weekStart;
     private DateOnly _month; // its first day
+    private DateOnly _start; // the first cell
     private DateOnly _first;
     private DateOnly _picked;
     private Action<DateOnly>? _onPicked;
@@ -30,12 +33,13 @@ public partial class DayCalendar : PopupPanel
         var grid = GetNode<GridContainer>("%Days");
         for (var i = 0; i < 7; i++)
         {
-            grid.AddChild(new Label
+            var weekday = new Label
             {
-                Text = PlanDates.Weekday(PlanDates.WeekStart(PlanDates.Today).AddDays(i)),
                 ThemeTypeVariation = "MutedLabel",
                 HorizontalAlignment = HorizontalAlignment.Center,
-            });
+            };
+            grid.AddChild(weekday);
+            _weekdays.Add(weekday);
         }
 
         for (var i = 0; i < Cells; i++)
@@ -50,7 +54,7 @@ public partial class DayCalendar : PopupPanel
             cell.Pressed += () =>
             {
                 Hide();
-                _onPicked?.Invoke(PlanDates.WeekStart(_month).AddDays(index));
+                _onPicked?.Invoke(_start.AddDays(index));
             };
             grid.AddChild(cell);
             _cells.Add(cell);
@@ -65,13 +69,14 @@ public partial class DayCalendar : PopupPanel
         _onPicked = onPicked;
         _picked = picked;
         _first = first;
+        _weekStart = ((App)GetTree().CurrentScene).Settings.Get().WeekStart;
         ShowMonth(picked);
 
         var position = anchor.GetScreenPosition() + new Vector2(0, anchor.Size.Y);
         var room = anchor.GetViewportRect().Size.X - GetContentsMinimumSize().X;
         position.X = Math.Max(0, Math.Min(position.X, room));
         Popup(new Rect2I((Vector2I)position, Vector2I.Zero));
-        _cells[picked.DayNumber - PlanDates.WeekStart(_month).DayNumber].GrabFocus();
+        _cells[picked.DayNumber - _start.DayNumber].GrabFocus();
     }
 
     private void ShowMonth(DateOnly date)
@@ -80,10 +85,12 @@ public partial class DayCalendar : PopupPanel
         _title.Text = PlanDates.Month(_month);
         _previous.Disabled = _month <= _first;
 
-        var start = PlanDates.WeekStart(_month);
+        _start = PlanDates.WeekStart(_month, _weekStart);
+        for (var i = 0; i < _weekdays.Count; i++)
+            _weekdays[i].Text = PlanDates.Weekday(_start.AddDays(i));
         for (var i = 0; i < _cells.Count; i++)
         {
-            var day = start.AddDays(i);
+            var day = _start.AddDays(i);
             var inMonth = day.Month == _month.Month;
             // Days of other months stay as blank cells: hiding them would shift the grid.
             _cells[i].Text = inMonth ? $"{day.Day}" : "";

@@ -10,6 +10,7 @@ namespace mealy;
 public partial class App : Control
 {
     private const string DatabasePath = "user://mealy.db";
+    private const string BackupFolder = "user://backups";
 
     private Database? _database;
 
@@ -21,6 +22,8 @@ public partial class App : Control
     public DishRepository Dishes { get; private set; } = null!;
     public PlanRepository Plans { get; private set; } = null!;
     public ShoppingRepository Shopping { get; private set; } = null!;
+    public SettingsRepository Settings { get; private set; } = null!;
+    public DataCleaner Cleaner { get; private set; } = null!;
 
     public override void _EnterTree()
     {
@@ -52,6 +55,8 @@ public partial class App : Control
         Dishes = dishes;
         Plans = new PlanRepository(_database, mealTypes, dishes);
         Shopping = new ShoppingRepository(_database, Plans, ingredients);
+        Settings = new SettingsRepository(_database);
+        Cleaner = new DataCleaner(_database, ProjectSettings.GlobalizePath(BackupFolder));
     }
 
     public override void _ExitTree()

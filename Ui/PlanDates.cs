@@ -3,15 +3,26 @@ using System.Globalization;
 
 namespace mealy.Ui;
 
-/// <summary>Weeks run Monday to Sunday (D18). Dates read in English, like the rest of the app.</summary>
+/// <summary>Weeks start on the day the user set (D23). Dates read in English, like the rest of the app.</summary>
 public static class PlanDates
 {
     private static readonly CultureInfo English = CultureInfo.InvariantCulture;
 
     public static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
-    /// <summary>The Monday of the week <paramref name="date"/> is in.</summary>
-    public static DateOnly WeekStart(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
+    /// <summary>The first day of the week <paramref name="date"/> is in, for weeks starting on <paramref name="first"/>.</summary>
+    public static DateOnly WeekStart(DateOnly date, DayOfWeek first) =>
+        date.AddDays(-((date.DayOfWeek - first + 7) % 7));
+
+    /// <summary>
+    /// The start of the week closest to the one at <paramref name="start"/>, now that weeks start on
+    /// <paramref name="first"/>. The week today is in stays that one.
+    /// </summary>
+    public static DateOnly Realign(DateOnly start, DayOfWeek first, DateOnly today)
+    {
+        var isCurrent = start <= today && today < start.AddDays(7);
+        return WeekStart(isCurrent ? today : start.AddDays(3), first); // the middle day, so it can't drift
+    }
 
     /// <summary>"Wed 30/12/2026".</summary>
     public static string Day(DateOnly date) => date.ToString("ddd dd/MM/yyyy", English);

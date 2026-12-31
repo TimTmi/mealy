@@ -57,12 +57,21 @@ public partial class PlanTab : VBoxContainer
     {
         var dishes = App.Dishes.GetAll();
         _week.Reload(hasDishes: dishes.Count > 0);
-        if (_week.Visible && _week.Start == PlanDates.WeekStart(PlanDates.Today))
+        if (_week.Visible && _week.ShowsToday)
             _week.ScrollToToday();
         if (!_week.Visible)
             _editor.Refresh(App.MealTypes.GetAll(), dishes);
         if (_picker.Visible && _picking != null)
-            _picker.ShowMeal(_picking);
+        {
+            if (_editor.Has(_picking))
+                _picker.ShowMeal(_picking);
+            else
+            {
+                // Its day was cleared, or its meal type deleted.
+                _picking = null;
+                Show(_editor);
+            }
+        }
     }
 
     private void OpenDay(DateOnly date)

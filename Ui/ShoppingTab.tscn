@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://Ui/ShoppingAdd.tscn" id="7_add"]
 [ext_resource type="Texture2D" path="res://Icons/RotateCcw.svg" id="8_reset"]
 [ext_resource type="Texture2D" path="res://Icons/Share.svg" id="9_share"]
+[ext_resource type="PackedScene" path="res://Ui/DaysChip.tscn" id="10_days"]
+[ext_resource type="Script" path="res://Ui/ChipBox.cs" id="11_box"]
 
 [node name="Shopping" type="VBoxContainer"]
 anchors_preset = 15
@@ -44,40 +46,15 @@ toggle_mode = true
 button_pressed = true
 text = "Next 7 days"
 
-[node name="NextDays" type="PanelContainer" parent="Ranges"]
+[node name="NextDays" parent="Ranges" instance=ExtResource("10_days")]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_default_cursor_shape = 2
-theme_type_variation = &"ChipBox"
-
-[node name="Layout" type="HBoxContainer" parent="Ranges/NextDays"]
-layout_mode = 2
-
-[node name="Next" type="Label" parent="Ranges/NextDays/Layout"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "Next"
-
-[node name="Days" type="LineEdit" parent="Ranges/NextDays/Layout"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"ChipEdit"
-text = "14"
-alignment = 1
-max_length = 3
-virtual_keyboard_type = 2
-select_all_on_focus = true
-context_menu_enabled = false
-
-[node name="Unit" type="Label" parent="Ranges/NextDays/Layout"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "days"
 
 [node name="Custom" type="PanelContainer" parent="Ranges"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ChipBox"
+script = ExtResource("11_box")
 
 [node name="Layout" type="HBoxContainer" parent="Ranges/Custom"]
 layout_mode = 2
