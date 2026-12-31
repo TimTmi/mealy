@@ -26,6 +26,25 @@ public sealed class ShoppingTests : RepositoryTestBase
     }
 
     [Fact]
+    public void StartingOn_MovesTheLastDayOnlyWhenItWouldComeFirst()
+    {
+        Assert.Equal(new DateRange(new(2027, 1, 5), new(2027, 1, 7)), NextWeek.StartingOn(new(2027, 1, 5)));
+        Assert.Equal(DateRange.Single(new(2027, 1, 7)), NextWeek.StartingOn(new(2027, 1, 7)));
+        Assert.Equal(DateRange.Single(new(2027, 1, 9)), NextWeek.StartingOn(new(2027, 1, 9)));
+        Assert.Equal(new DateRange(Today, new(2027, 1, 7)), NextWeek.StartingOn(Today));
+    }
+
+    [Fact]
+    public void UpcomingOrNextWeek_DropsDaysGoneBy()
+    {
+        Assert.Equal(NextWeek, default(DateRange).UpcomingOrNextWeek(Today)); // nothing picked yet
+        Assert.Equal(NextWeek, new DateRange(new(2026, 12, 20), new(2026, 12, 30)).UpcomingOrNextWeek(Today));
+        Assert.Equal(DateRange.Single(Today), new DateRange(new(2026, 12, 20), Today).UpcomingOrNextWeek(Today));
+        Assert.Equal(DateRange.Single(Today), DateRange.Single(Today).UpcomingOrNextWeek(Today));
+        Assert.Equal(NextWeek, NextWeek.UpcomingOrNextWeek(Today));
+    }
+
+    [Fact]
     public void GetItems_SumsEveryOccurrenceInRange_SkippingLeftovers()
     {
         var rice = SaveIngredient("Rice");

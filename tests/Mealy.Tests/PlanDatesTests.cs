@@ -25,5 +25,8 @@ public sealed class PlanDatesTests
         Assert.Equal(expected, PlanDates.Ago(Today.AddDays(-days), Today));
 
     [Fact]
+    public void ShortDay_IsWeekdayThenDayAndMonth() => Assert.Equal("Fri 01/01", PlanDates.ShortDay(Today.AddDays(1)));
+
+    [Fact]
     public void Ago_NoDate_IsNever() => Assert.Equal("Never", PlanDates.Ago(null, Today));
 }

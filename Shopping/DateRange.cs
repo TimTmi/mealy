@@ -20,4 +20,11 @@ public readonly record struct DateRange(DateOnly From, DateOnly To)
     /// <summary>What is left of the week starting on <paramref name="monday"/>, today included; empty once it is over.</summary>
     public static DateRange RestOfWeek(DateOnly today, DateOnly monday) =>
         new(monday > today ? monday : today, monday.AddDays(6));
+
+    /// <summary>The range with another first day; the last day moves along if it would come before it.</summary>
+    public DateRange StartingOn(DateOnly from) => new(from, To < from ? from : To);
+
+    /// <summary>What is left of the range from <paramref name="today"/> on, or the next 7 days once it is over.</summary>
+    public DateRange UpcomingOrNextWeek(DateOnly today) =>
+        To < today ? NextDays(today, 7) : StartingOn(From < today ? today : From);
 }

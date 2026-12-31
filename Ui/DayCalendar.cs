@@ -18,8 +18,7 @@ public partial class DayCalendar : PopupPanel
     private DateOnly _month; // its first day
     private DateOnly _first;
     private DateOnly _picked;
-
-    public event Action<DateOnly>? Picked;
+    private Action<DateOnly>? _onPicked;
 
     public override void _Ready()
     {
@@ -51,7 +50,7 @@ public partial class DayCalendar : PopupPanel
             cell.Pressed += () =>
             {
                 Hide();
-                Picked?.Invoke(PlanDates.WeekStart(_month).AddDays(index));
+                _onPicked?.Invoke(PlanDates.WeekStart(_month).AddDays(index));
             };
             grid.AddChild(cell);
             _cells.Add(cell);
@@ -60,8 +59,10 @@ public partial class DayCalendar : PopupPanel
 
     /// <summary>Opens under <paramref name="anchor"/> on the month of the picked day.</summary>
     /// <param name="first">The first day that can be picked.</param>
-    public void Open(Control anchor, DateOnly picked, DateOnly first)
+    /// <param name="onPicked">Gets the day, once one is picked.</param>
+    public void Open(Control anchor, DateOnly picked, DateOnly first, Action<DateOnly> onPicked)
     {
+        _onPicked = onPicked;
         _picked = picked;
         _first = first;
         ShowMonth(picked);

@@ -7,19 +7,22 @@ using mealy.Shopping;
 namespace mealy.Ui;
 
 /// <summary>
-/// The Shopping screen (D20): chips pick the planned days to shop for, from tomorrow on (or today, if included), and the card lists what they
-/// need by ingredient category, to tick off. Starts on the next 7 days. The week view can open it on its week, which
-/// then gets a chip of its own. Reloads whenever it becomes visible.
+/// The Shopping screen (D20): chips pick the planned days to shop for, from tomorrow on (or today, if included) or
+/// between two picked days, and the card lists what they need by ingredient category, to tick off. Starts on the
+/// next 7 days. The week view can open it on its week, which then gets a chip of its own. Reloads whenever it becomes visible.
 /// </summary>
 public partial class ShoppingTab : VBoxContainer
 {
-    private enum Mode { Today, NextWeek, NextDays, UntilDay, OnDay, WholePlan, PlanWeek }
+    private enum Mode { Today, NextWeek, NextDays, Custom, OnDay, WholePlan, PlanWeek }
 
     private static readonly PackedScene RowScene = GD.Load<PackedScene>("res://Ui/ShoppingRow.tscn");
 
     private readonly Dictionary<Mode, Button> _chips = [];
     private Control _daysBox = null!;
     private LineEdit _days = null!;
+    private Control _customBox = null!;
+    private Button _from = null!;
+    private Button _to = null!;
     private CheckBox _includeToday = null!;
     private DayCalendar _calendar = null!;
     private Control _divider = null!;
@@ -30,7 +33,7 @@ public partial class ShoppingTab : VBoxContainer
 
     private Mode _mode = Mode.NextWeek;
     private int _dayCount = 14;
-    private DateOnly _lastDay;
+    private DateRange _custom;
     private DateOnly _day;
     private DateOnly _monday;
     private DateRange _shown;
@@ -42,6 +45,9 @@ public partial class ShoppingTab : VBoxContainer
     {
         _daysBox = GetNode<Control>("%NextDays");
         _days = GetNode<LineEdit>("%Days");
+        _customBox = GetNode<Control>("%Custom");
+        _from = GetNode<Button>("%From");
+        _to = GetNode<Button>("%To");
         _includeToday = GetNode<CheckBox>("%IncludeToday");
         _calendar = GetNode<DayCalendar>("%Calendar");
         _divider = GetNode<Control>("List/Layout/Header/Divider");
@@ -50,22 +56,43 @@ public partial class ShoppingTab : VBoxContainer
         _empty = GetNode<Label>("%Empty");
         _rows = GetNode<Container>("%Rows");
 
-        foreach (var mode in Enum.GetValues<Mode>().Where(m => m != Mode.NextDays))
+        foreach (var mode in Enum.GetValues<Mode>().Where(m => m is not (Mode.NextDays or Mode.Custom)))
         {
             var chip = GetNode<Button>($"%{mode}");
             chip.Pressed += () => Select(mode);
             _chips[mode] = chip;
         }
 
-        _chips[Mode.UntilDay].Pressed += () => _calendar.Open(_chips[Mode.UntilDay], _lastDay, FirstDay);
-        _chips[Mode.OnDay].Pressed += () => _calendar.Open(_chips[Mode.OnDay], _day, PlanDates.Today);
-        _calendar.Picked += day =>
+        _chips[Mode.OnDay].Pressed += () => _calendar.Open(_chips[Mode.OnDay], _day, PlanDates.Today, day =>
         {
-            if (_mode == Mode.OnDay)
-                _day = day;
-            else
-                _lastDay = day;
+            _day = day;
             Reload();
+        });
+
+        // Clicking beside the dates picks the range as it is.
+        _customBox.GuiInput += e =>
+        {
+            if (IsClick(e))
+                Select(Mode.Custom);
+        };
+        // Selecting first also repairs dates that have gone by.
+        _from.Pressed += () =>
+        {
+            Select(Mode.Custom);
+            _calendar.Open(_from, _custom.From, PlanDates.Today, day =>
+            {
+                _custom = _custom.StartingOn(day);
+                Reload();
+            });
+        };
+        _to.Pressed += () =>
+        {
+            Select(Mode.Custom);
+            _calendar.Open(_to, _custom.To, _custom.From, day =>
+            {
+                _custom = _custom with { To = day };
+                Reload();
+            });
         };
         _includeToday.Toggled += _ => Reload();
 
@@ -112,9 +139,6 @@ public partial class ShoppingTab : VBoxContainer
     private static bool IsClick(InputEvent e) =>
         e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true };
 
-    /// <summary>Where the ranges start: tomorrow, or today if included.</summary>
-    private DateOnly FirstDay => PlanDates.Today.AddDays(_includeToday.ButtonPressed ? 0 : 1);
-
     private void Select(Mode mode)
     {
         _mode = mode;
@@ -150,8 +174,7 @@ public partial class ShoppingTab : VBoxContainer
 
         var lastPlanned = App.Plans.LastDate();
         // Not picked yet, or gone by.
-        if (_lastDay < FirstDay)
-            _lastDay = today.AddDays(7);
+        _custom = _custom.UpcomingOrNextWeek(today);
         if (_day < today)
             _day = today.AddDays(1);
 
@@ -159,7 +182,7 @@ public partial class ShoppingTab : VBoxContainer
         _shown = _mode switch
         {
             Mode.NextDays => DateRange.NextDays(today, _dayCount, includeToday),
-            Mode.UntilDay => DateRange.Until(today, _lastDay, includeToday),
+            Mode.Custom => _custom,
             Mode.WholePlan => DateRange.Until(today, lastPlanned ?? today.AddDays(-1), includeToday),
             Mode.PlanWeek => week,
             Mode.Today => DateRange.Single(today),
@@ -169,13 +192,14 @@ public partial class ShoppingTab : VBoxContainer
 
         foreach (var (mode, chip) in _chips)
             chip.SetPressedNoSignal(mode == _mode);
-        _daysBox.ThemeTypeVariation = _mode == Mode.NextDays ? "ChipBoxPressed" : "ChipBox";
-        foreach (var label in _days.GetParent().GetChildren().OfType<Label>())
-            label.ThemeTypeVariation = _mode == Mode.NextDays ? "OnAccentLabel" : "MutedLabel";
+        ShowPressed(_daysBox, _mode == Mode.NextDays);
+        ShowPressed(_customBox, _mode == Mode.Custom);
+        _from.Text = PlanDates.ShortDay(_custom.From);
+        _to.Text = PlanDates.ShortDay(_custom.To);
         _chips[Mode.PlanWeek].Visible = !week.IsEmpty;
         _chips[Mode.PlanWeek].Text = $"Week {PlanDates.Numeric(_monday)} – {PlanDates.Numeric(week.To)}";
-        // The others are a single day, or a week that has today in it anyway.
-        _includeToday.Visible = _mode is not (Mode.Today or Mode.OnDay or Mode.PlanWeek);
+        // The others say themselves whether today is in them.
+        _includeToday.Visible = _mode is not (Mode.Today or Mode.Custom or Mode.OnDay or Mode.PlanWeek);
         _range.Text = _shown.IsEmpty ? "" : PlanDates.Range(_shown.From, _shown.To);
 
         _divider.Visible = !_shown.IsEmpty;
@@ -185,6 +209,14 @@ public partial class ShoppingTab : VBoxContainer
         _empty.Visible = _items.Count == 0;
         _copy.Disabled = _items.All(i => i.IsBought);
         BuildRows();
+    }
+
+    /// <summary>Makes a chip that is a panel look pressed or not.</summary>
+    private static void ShowPressed(Control box, bool pressed)
+    {
+        box.ThemeTypeVariation = pressed ? "ChipBoxPressed" : "ChipBox";
+        foreach (var label in box.GetNode("Layout").GetChildren().OfType<Label>())
+            label.ThemeTypeVariation = pressed ? "OnAccentLabel" : "MutedLabel";
     }
 
     private void BuildRows()
