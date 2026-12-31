@@ -6,8 +6,15 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <!-- Exactly this one: the last MIT release. 6.5 and later are AGPL or paid (D22). -->
+    <PackageReference Include="PDFsharp" Version="[6.2.4]" />
+    <!-- PDFsharp asks for 8.0.1, which has known vulnerabilities. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="tests/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Pdf/Fonts/*.ttf" LogicalName="%(Filename)" />
   </ItemGroup>
 </Project>
