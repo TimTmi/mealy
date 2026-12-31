@@ -410,6 +410,74 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 anti_aliasing_size = 0.5
 
+[sub_resource type="StyleBoxFlat" id="TileAddNormal"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.451, 0.431, 0.4, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="TileAddHover"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.18, 0.169, 0.149, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.639, 0.62, 0.58, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="TileAddPressed"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.2, 0.192, 0.173, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.925, 0.91, 0.882, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="TileAddDisabled"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.322, 0.306, 0.275, 0.5)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+anti_aliasing_size = 0.5
+
 [sub_resource type="StyleBoxFlat" id="TileTintedFocus"]
 draw_center = false
 border_width_left = 2
@@ -717,6 +785,26 @@ SwatchNone/styles/pressed = SubResource("SwatchNone")
 Tile/base_type = &"PanelContainer"
 Tile/styles/focus = SubResource("LineEditFocus")
 Tile/styles/panel = SubResource("Tile")
+TileAdd/base_type = &"Button"
+TileAdd/colors/font_color = Color(0.639, 0.62, 0.58, 1)
+TileAdd/colors/font_disabled_color = Color(0.639, 0.62, 0.58, 0.5)
+TileAdd/colors/font_focus_color = Color(0.639, 0.62, 0.58, 1)
+TileAdd/colors/font_hover_color = Color(0.925, 0.91, 0.882, 1)
+TileAdd/colors/font_hover_pressed_color = Color(0.925, 0.91, 0.882, 1)
+TileAdd/colors/font_pressed_color = Color(0.925, 0.91, 0.882, 1)
+TileAdd/colors/icon_disabled_color = Color(0.639, 0.62, 0.58, 0.5)
+TileAdd/colors/icon_focus_color = Color(0.639, 0.62, 0.58, 1)
+TileAdd/colors/icon_hover_color = Color(0.961, 0.773, 0.259, 1)
+TileAdd/colors/icon_hover_pressed_color = Color(0.961, 0.773, 0.259, 1)
+TileAdd/colors/icon_normal_color = Color(0.639, 0.62, 0.58, 1)
+TileAdd/colors/icon_pressed_color = Color(0.961, 0.773, 0.259, 1)
+TileAdd/constants/h_separation = 8
+TileAdd/styles/disabled = SubResource("TileAddDisabled")
+TileAdd/styles/focus = SubResource("LineEditFocus")
+TileAdd/styles/hover = SubResource("TileAddHover")
+TileAdd/styles/hover_pressed = SubResource("TileAddPressed")
+TileAdd/styles/normal = SubResource("TileAddNormal")
+TileAdd/styles/pressed = SubResource("TileAddPressed")
 TileDropdown/base_type = &"PanelContainer"
 TileDropdown/styles/panel = SubResource("TileDropdown")
 TileGrid/base_type = &"Container"

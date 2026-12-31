@@ -41,7 +41,7 @@ public partial class DayEditor : PanelContainer
     private App App => (App)GetTree().CurrentScene;
 
     private IEnumerable<MealEditor> MealEditors =>
-        _meals.GetChildren().Cast<MealEditor>().Where(m => !m.IsQueuedForDeletion());
+        _meals.GetChildren().OfType<MealEditor>().Where(m => !m.IsQueuedForDeletion());
 
     public override void _Ready()
     {
@@ -154,7 +154,7 @@ public partial class DayEditor : PanelContainer
     private void Render()
     {
         _lastEaten = App.Dishes.LastEaten(PlanDates.Today);
-        foreach (var child in _meals.GetChildren())
+        foreach (var child in MealEditors.ToList())
         {
             _meals.RemoveChild(child);
             child.QueueFree();
@@ -168,6 +168,7 @@ public partial class DayEditor : PanelContainer
     {
         var editor = MealScene.Instantiate<MealEditor>();
         _meals.AddChild(editor);
+        _meals.MoveChild(editor, _addMeal.GetIndex()); // "Add meal" stays the last tile
         editor.ShowMeal(meal, _lastEaten);
         editor.PickRequested += () => PickRequested?.Invoke(meal);
         editor.RemoveRequested += () =>
@@ -216,12 +217,12 @@ public partial class DayEditor : PanelContainer
 
     private void UpdateMeals()
     {
-        var count = MealEditors.Count();
+        var count = _draft.Count;
         _empty.Visible = count == 0;
         _addMeal.Disabled = count >= _types.Count;
         _addMeal.TooltipText = _types.Count == 0 ? "Add a meal type in the Lists tab first."
             : _addMeal.Disabled ? "Every meal type is on this day already."
-            : "";
+            : "Add meal";
     }
 
     private bool Save()
