@@ -4,14 +4,14 @@
 [ext_resource type="Texture2D" uid="uid://cnbaux3t8hxmn" path="res://Icons/SquareCheck.svg" id="2_checked"]
 
 [sub_resource type="StyleBoxFlat" id="AppBackground"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 bg_color = Color(0.086, 0.082, 0.075, 1)
 
 [sub_resource type="StyleBoxFlat" id="Card"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 12.0
 content_margin_right = 12.0
 content_margin_bottom = 12.0
@@ -36,9 +36,9 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="ChipHover"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(0.2, 0.192, 0.173, 1)
 corner_radius_top_left = 12
@@ -47,9 +47,9 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="ChipHoverPressed"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(0.973, 0.824, 0.369, 1)
 corner_radius_top_left = 12
@@ -58,9 +58,9 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="ChipNormal"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(0.141, 0.133, 0.118, 1)
 corner_radius_top_left = 12
@@ -69,9 +69,9 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="ChipTintedNormal"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(1, 1, 1, 0.1)
 corner_radius_top_left = 12
@@ -80,9 +80,9 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="ChipTintedHover"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(1, 1, 1, 0.18)
 corner_radius_top_left = 12
@@ -91,9 +91,9 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="ChipPressed"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(0.961, 0.773, 0.259, 1)
 corner_radius_top_left = 12
@@ -130,8 +130,8 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxEmpty" id="TileHeading"]
-content_margin_left = 4.0
-content_margin_top = 8.0
+content_margin_left = 6.0
+content_margin_top = 6.0
 
 [sub_resource type="StyleBoxEmpty" id="TileButtonNormal"]
 content_margin_left = 6.0
@@ -173,10 +173,10 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="TileDropdown"]
-content_margin_left = 12.0
-content_margin_top = 12.0
-content_margin_right = 12.0
-content_margin_bottom = 12.0
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
 bg_color = Color(0.235, 0.224, 0.2, 1)
 border_width_left = 1
 border_width_top = 1
@@ -192,30 +192,30 @@ shadow_size = 12
 shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxEmpty" id="LibraryPanel"]
-content_margin_top = 8.0
+content_margin_top = 12.0
 
 [sub_resource type="StyleBoxFlat" id="LibraryTabHovered"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 draw_center = false
 border_width_bottom = 3
 border_color = Color(1, 1, 1, 0.12)
 
 [sub_resource type="StyleBoxFlat" id="LibraryTabSelected"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 draw_center = false
 border_width_bottom = 3
 border_color = Color(0.961, 0.773, 0.259, 1)
 
 [sub_resource type="StyleBoxEmpty" id="LibraryTabUnselected"]
-content_margin_left = 16.0
+content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 16.0
+content_margin_right = 18.0
 content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxEmpty" id="Empty"]
@@ -232,6 +232,10 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxEmpty" id="DishLine"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+
 [sub_resource type="StyleBoxFlat" id="DishLineFocus"]
 draw_center = false
 border_width_left = 2
@@ -243,7 +247,6 @@ corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
-expand_margin_left = 6.0
 
 [sub_resource type="StyleBoxFlat" id="LineEditNormal"]
 content_margin_left = 12.0
@@ -269,10 +272,10 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxEmpty" id="NavButtonNormal"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxFlat" id="NavButtonFocus"]
 draw_center = false
@@ -283,24 +286,24 @@ border_width_bottom = 2
 border_color = Color(0.925, 0.91, 0.882, 1)
 
 [sub_resource type="StyleBoxFlat" id="NavButtonHover"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 bg_color = Color(1, 1, 1, 0.06)
 
 [sub_resource type="StyleBoxFlat" id="NavButtonHoverPressed"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 bg_color = Color(0.973, 0.824, 0.369, 1)
 
 [sub_resource type="StyleBoxFlat" id="NavButtonPressed"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 bg_color = Color(0.961, 0.773, 0.259, 1)
 
 [sub_resource type="StyleBoxFlat" id="FieldHover"]
@@ -320,10 +323,10 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="PopupHover"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
 bg_color = Color(1, 1, 1, 0.06)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
@@ -331,10 +334,10 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="PopupPanel"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
 bg_color = Color(0.141, 0.133, 0.118, 1)
 border_width_left = 1
 border_width_top = 1
@@ -543,9 +546,9 @@ anti_aliasing_size = 0.5
 
 [sub_resource type="StyleBoxFlat" id="DayHeader"]
 content_margin_left = 12.0
-content_margin_top = 10.0
+content_margin_top = 12.0
 content_margin_right = 12.0
-content_margin_bottom = 10.0
+content_margin_bottom = 12.0
 bg_color = Color(0.235, 0.224, 0.2, 1)
 corner_radius_top_left = 11
 corner_radius_top_right = 11
@@ -553,9 +556,9 @@ anti_aliasing_size = 0.5
 
 [sub_resource type="StyleBoxFlat" id="DayTodayHeader"]
 content_margin_left = 12.0
-content_margin_top = 10.0
+content_margin_top = 12.0
 content_margin_right = 12.0
-content_margin_bottom = 10.0
+content_margin_bottom = 12.0
 bg_color = Color(0.961, 0.773, 0.259, 0.18)
 corner_radius_top_left = 11
 corner_radius_top_right = 11
@@ -585,7 +588,7 @@ CardLayout/constants/separation = 12
 CardTitle/base_type = &"Button"
 CardTitle/colors/font_color = Color(0.925, 0.91, 0.882, 1)
 CardTitle/colors/icon_normal_color = Color(0.961, 0.773, 0.259, 1)
-CardTitle/constants/h_separation = 8
+CardTitle/constants/h_separation = 6
 CardTitle/font_sizes/font_size = 18
 CardTitle/styles/normal = SubResource("CardTitle")
 CheckBox/colors/checkbox_checked_color = Color(0.961, 0.773, 0.259, 1)
@@ -595,7 +598,7 @@ CheckBox/colors/font_focus_color = Color(0.639, 0.62, 0.58, 1)
 CheckBox/colors/font_hover_color = Color(0.925, 0.91, 0.882, 1)
 CheckBox/colors/font_hover_pressed_color = Color(0.925, 0.91, 0.882, 1)
 CheckBox/colors/font_pressed_color = Color(0.925, 0.91, 0.882, 1)
-CheckBox/constants/h_separation = 8
+CheckBox/constants/h_separation = 6
 CheckBox/icons/checked = ExtResource("2_checked")
 CheckBox/icons/unchecked = ExtResource("1_unchecked")
 CheckBox/styles/disabled = SubResource("TileButtonNormal")
@@ -617,7 +620,7 @@ Chip/colors/icon_hover_color = Color(0.925, 0.91, 0.882, 1)
 Chip/colors/icon_hover_pressed_color = Color(0.102, 0.094, 0.078, 1)
 Chip/colors/icon_normal_color = Color(0.639, 0.62, 0.58, 1)
 Chip/colors/icon_pressed_color = Color(0.102, 0.094, 0.078, 1)
-Chip/constants/h_separation = 8
+Chip/constants/h_separation = 6
 Chip/styles/disabled = SubResource("ChipNormal")
 Chip/styles/focus = SubResource("Focus")
 Chip/styles/hover = SubResource("ChipHover")
@@ -629,8 +632,8 @@ ChipTinted/styles/disabled = SubResource("ChipTintedNormal")
 ChipTinted/styles/hover = SubResource("ChipTintedHover")
 ChipTinted/styles/normal = SubResource("ChipTintedNormal")
 ChipFlow/base_type = &"FlowContainer"
-ChipFlow/constants/h_separation = 8
-ChipFlow/constants/v_separation = 8
+ChipFlow/constants/h_separation = 6
+ChipFlow/constants/v_separation = 6
 CountLabel/base_type = &"Label"
 CountLabel/colors/font_color = Color(0.961, 0.773, 0.259, 1)
 CountLabel/font_sizes/font_size = 18
@@ -650,8 +653,8 @@ DayBody/constants/margin_top = 12
 DayHeader/base_type = &"PanelContainer"
 DayHeader/styles/panel = SubResource("DayHeader")
 DayGrid/base_type = &"Container"
-DayGrid/constants/h_separation = 16
-DayGrid/constants/v_separation = 16
+DayGrid/constants/h_separation = 18
+DayGrid/constants/v_separation = 18
 DayToday/base_type = &"PanelContainer"
 DayToday/styles/focus = SubResource("LineEditFocus")
 DayToday/styles/panel = SubResource("DayToday")
@@ -661,9 +664,9 @@ HSeparator/constants/separation = 13
 HSeparator/styles/separator = SubResource("Divider")
 DishLine/base_type = &"PanelContainer"
 DishLine/styles/focus = SubResource("DishLineFocus")
-DishLine/styles/panel = SubResource("Empty")
+DishLine/styles/panel = SubResource("DishLine")
 DetailGrid/base_type = &"GridContainer"
-DetailGrid/constants/h_separation = 12
+DetailGrid/constants/h_separation = 6
 DetailGrid/constants/v_separation = 6
 IconBox/base_type = &"PanelContainer"
 IconBox/styles/panel = SubResource("IconBox")
@@ -744,7 +747,7 @@ OptionButton/styles/hover_pressed = SubResource("FieldHover")
 OptionButton/styles/normal = SubResource("LineEditNormal")
 OptionButton/styles/pressed = SubResource("FieldHover")
 Page/base_type = &"VBoxContainer"
-Page/constants/separation = 8
+Page/constants/separation = 12
 Palette/colors/blue = Color(0.416, 0.659, 0.91, 1)
 Palette/colors/green = Color(0.486, 0.769, 0.498, 1)
 Palette/colors/orange = Color(0.941, 0.627, 0.353, 1)
@@ -759,7 +762,7 @@ PopupMenu/constants/v_separation = 12
 PopupMenu/styles/hover = SubResource("PopupHover")
 PopupMenu/styles/panel = SubResource("PopupPanel")
 Shell/base_type = &"BoxContainer"
-Shell/constants/separation = 8
+Shell/constants/separation = 12
 Swatch/base_type = &"Button"
 Swatch/colors/icon_focus_color = Color(1, 1, 1, 0)
 Swatch/colors/icon_hover_color = Color(1, 1, 1, 0)
@@ -798,7 +801,7 @@ TileAdd/colors/icon_hover_color = Color(0.961, 0.773, 0.259, 1)
 TileAdd/colors/icon_hover_pressed_color = Color(0.961, 0.773, 0.259, 1)
 TileAdd/colors/icon_normal_color = Color(0.639, 0.62, 0.58, 1)
 TileAdd/colors/icon_pressed_color = Color(0.961, 0.773, 0.259, 1)
-TileAdd/constants/h_separation = 8
+TileAdd/constants/h_separation = 6
 TileAdd/styles/disabled = SubResource("TileAddDisabled")
 TileAdd/styles/focus = SubResource("LineEditFocus")
 TileAdd/styles/hover = SubResource("TileAddHover")
@@ -808,13 +811,15 @@ TileAdd/styles/pressed = SubResource("TileAddPressed")
 TileDropdown/base_type = &"PanelContainer"
 TileDropdown/styles/panel = SubResource("TileDropdown")
 TileGrid/base_type = &"Container"
-TileGrid/constants/h_separation = 8
-TileGrid/constants/v_separation = 8
+TileGrid/constants/h_separation = 6
+TileGrid/constants/v_separation = 6
 TileHeading/base_type = &"Label"
 TileHeading/colors/font_color = Color(0.639, 0.62, 0.58, 1)
 TileHeading/styles/normal = SubResource("TileHeading")
+TileInset/base_type = &"MarginContainer"
+TileInset/constants/margin_right = 6
 TileLayout/base_type = &"HBoxContainer"
-TileLayout/constants/separation = 16
+TileLayout/constants/separation = 18
 TileButton/base_type = &"IconButton"
 TileButton/styles/disabled = SubResource("TileButtonNormal")
 TileButton/styles/hover = SubResource("TileButtonHover")
@@ -826,5 +831,5 @@ TileDivider/styles/separator = SubResource("TileDivider")
 TileTinted/base_type = &"PanelContainer"
 TileTinted/styles/focus = SubResource("TileTintedFocus")
 TileTinted/styles/panel = SubResource("TileTinted")
-VSeparator/constants/separation = 9
+VSeparator/constants/separation = 13
 VSeparator/styles/separator = SubResource("VDivider")
