@@ -30,6 +30,10 @@ public sealed class ShoppingRepository(Database db, PlanRepository plans, IRepos
             extras.Count > 0 || items.Any(i => i.Bought > 0 || i.Edit != null));
     }
 
+    /// <summary>The current list with its days' plan, split into weeks; none before the first list.</summary>
+    public IReadOnlyList<ShoppingWeek> GetWeeks() =>
+        Get() is { } list ? ShoppingWeek.Split(list, plans.GetBetween(list.Dates.From, list.Dates.To)) : [];
+
     /// <summary>Replaces the current list, if any, with a clean one.</summary>
     public void Start(DateRange dates)
     {
@@ -109,18 +113,10 @@ public sealed class ShoppingRepository(Database db, PlanRepository plans, IRepos
             ?? new ShoppingItem(References.Resolver(ingredients)(ingredientId), 0);
     }
 
-    // What the plan needs for the dates, joined with every stored row, by category then ingredient name. Every
-    // occurrence of a dish counts, except leftovers (D10).
+    // What the plan needs for the dates, joined with every stored row, by category then ingredient name.
     private List<ShoppingItem> LoadItems(DateRange dates)
     {
-        var needs =
-            from plan in plans.GetBetween(dates.From, dates.To)
-            from meal in plan.Meals
-            from dish in meal.Dishes
-            where !dish.IsLeftover
-            from need in dish.Dish.Ingredients
-            group need by need.Ingredient.Id;
-        var planned = needs.ToDictionary(g => g.Key, g => (g.First().Ingredient, Amount: g.Sum(n => n.Amount)));
+        var planned = PlanNeeds.Of(plans.GetBetween(dates.From, dates.To));
 
         var stored = db.Query(
             "SELECT ingredient_id, bought, amount, is_removed, planned FROM shopping_item",

@@ -126,6 +126,16 @@ text = "Include today"
 [node name="Calendar" parent="." instance=ExtResource("6_calendar")]
 unique_name_in_owner = true
 
+[node name="PdfDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Save as PDF"
+ok_button_text = "Save"
+mode_overrides_title = false
+file_mode = 4
+access = 2
+filters = PackedStringArray("*.pdf;PDF document;application/pdf")
+use_native_dialog = true
+
 [node name="List" type="PanelContainer" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
@@ -172,14 +182,16 @@ icon = ExtResource("8_reset")
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 2
-tooltip_text = "Share what is still to buy"
+tooltip_text = "Share this list"
 theme_type_variation = &"Chip"
 text = "Share"
 icon = ExtResource("9_share")
 flat = false
-item_count = 1
+item_count = 2
 popup/item_0/text = "Copy as text"
 popup/item_0/id = 0
+popup/item_1/text = "Save as PDF"
+popup/item_1/id = 1
 
 [node name="Divider" type="HSeparator" parent="List/Layout"]
 layout_mode = 2
@@ -209,6 +221,13 @@ layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"Chip"
 text = "Keep this list"
+
+[node name="PdfError" type="Label" parent="List/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+autowrap_mode = 3
 
 [node name="Over" type="Label" parent="List/Layout"]
 unique_name_in_owner = true

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using mealy.Pdf;
 using mealy.Shopping;
 
 namespace mealy.Ui;
@@ -14,6 +15,10 @@ namespace mealy.Ui;
 /// </summary>
 public partial class ShoppingTab : VBoxContainer
 {
+    // The ids of the Share menu's items in the scene.
+    private const int CopyItem = 0;
+    private const int PdfItem = 1;
+
     private enum Mode { Today, NextWeek, NextDays, Custom, OnDay, WholePlan, PlanWeek }
 
     private static readonly PackedScene RowScene = GD.Load<PackedScene>("res://Ui/ShoppingRow.tscn");
@@ -29,6 +34,8 @@ public partial class ShoppingTab : VBoxContainer
     private Label _range = null!;
     private Button _reset = null!;
     private MenuButton _share = null!;
+    private FileDialog _pdfDialog = null!;
+    private Label _pdfError = null!;
     private Control _confirm = null!;
     private Label _question = null!;
     private Button _replace = null!;
@@ -46,6 +53,7 @@ public partial class ShoppingTab : VBoxContainer
     private DateOnly _monday;
     private ShoppingList _list = null!;
     private (Mode Mode, DateRange Dates) _asked;
+    private byte[] _pdf = []; // waiting for a place to be saved
 
     private App App => (App)GetTree().CurrentScene;
 
@@ -61,6 +69,8 @@ public partial class ShoppingTab : VBoxContainer
         _range = GetNode<Label>("%Range");
         _reset = GetNode<Button>("%Reset");
         _share = GetNode<MenuButton>("%Share");
+        _pdfDialog = GetNode<FileDialog>("%PdfDialog");
+        _pdfError = GetNode<Label>("%PdfError");
         _confirm = GetNode<Control>("%Confirm");
         _question = GetNode<Label>("%Question");
         _replace = GetNode<Button>("%Replace");
@@ -131,7 +141,16 @@ public partial class ShoppingTab : VBoxContainer
             _reset.GrabFocus();
             _confirm.Hide();
         };
-        _share.GetPopup().IdPressed += _ => Copy();
+        _share.AboutToPopup += ShowShareItems;
+        _share.GetPopup().IdPressed += id =>
+        {
+            _pdfError.Hide();
+            if (id == PdfItem)
+                AskWhereToSave();
+            else
+                Copy();
+        };
+        _pdfDialog.FileSelected += SavePdf;
 
         _add.OnList = id =>
             _list.Items.FirstOrDefault(i => i.Ingredient.Id == id && !i.IsRemoved)?.Needed ?? 0;
@@ -254,6 +273,7 @@ public partial class ShoppingTab : VBoxContainer
         if (App.Shopping.Get() == null)
             App.Shopping.Start(DateRange.NextDays(PlanDates.Today, 7));
         _confirm.Hide();
+        _pdfError.Hide();
         ShowList();
         ShowDates();
         _add.Ingredients = App.Ingredients.GetAll();
@@ -294,7 +314,6 @@ public partial class ShoppingTab : VBoxContainer
     {
         _list = App.Shopping.Get()!;
         _reset.Disabled = !_list.HasChanges;
-        _share.Disabled = ShoppingText.Format(_list).Length == 0;
     }
 
     private void ShowList()
@@ -377,10 +396,61 @@ public partial class ShoppingTab : VBoxContainer
             _scroll.EnsureControlVisible(row);
     }
 
-    private async void Copy()
+    // Each can have nothing to share: a PDF also shows the plan, so it makes sense with everything bought.
+    private void ShowShareItems()
+    {
+        SetItem(CopyItem, ShoppingText.Format(_list).Length > 0, "Nothing left to buy");
+        SetItem(PdfItem, App.Shopping.GetWeeks().Any(w => !w.IsEmpty), "Nothing planned or left to buy");
+
+        void SetItem(int id, bool isEnabled, string whyNot)
+        {
+            var popup = _share.GetPopup();
+            var index = popup.GetItemIndex(id);
+            popup.SetItemDisabled(index, !isEnabled);
+            popup.SetItemTooltip(index, isEnabled ? "" : whyNot);
+        }
+    }
+
+    private void Copy()
     {
         DisplayServer.ClipboardSet(ShoppingText.Format(_list));
-        _share.Text = "Copied";
+        ShowShared("Copied");
+    }
+
+    // The PDF is made first: the system's dialog doesn't block the app, and the file should match its name.
+    private void AskWhereToSave()
+    {
+        _pdf = ShoppingPdf.Create(App.Shopping.GetWeeks(), App.MealTypes.GetAll());
+        if (_pdfDialog.CurrentFile.Length == 0) // the first time; after that the last folder used stands
+            _pdfDialog.CurrentDir = OS.GetSystemDir(OS.SystemDir.Documents);
+        _pdfDialog.CurrentFile = ShoppingPdf.FileName(_list.Dates);
+        _pdfDialog.PopupFileDialog();
+    }
+
+    // Through Godot's FileAccess, since on Android the dialog gives a URI instead of a path.
+    private void SavePdf(string path)
+    {
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        var error = file == null ? FileAccess.GetOpenError() : Error.Ok;
+        if (file != null)
+        {
+            var isStored = file.StoreBuffer(_pdf);
+            file.Flush();
+            error = file.GetError();
+            if (error == Error.Ok && !isStored)
+                error = Error.FileCantWrite;
+        }
+
+        _pdfError.Visible = error != Error.Ok;
+        _pdfError.Text = $"The PDF could not be saved to {path} ({error}). Try another folder.";
+        if (error == Error.Ok)
+            ShowShared("Saved");
+    }
+
+    // Says so on the button for a moment.
+    private async void ShowShared(string done)
+    {
+        _share.Text = done;
         await ToSignal(GetTree().CreateTimer(2), SceneTreeTimer.SignalName.Timeout);
         _share.Text = "Share";
     }
