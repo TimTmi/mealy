@@ -86,10 +86,12 @@ public partial class DayEditor : PanelContainer
 
     /// <summary>
     /// Picks up meal types and dishes changed elsewhere (renamed, restyled, reordered or deleted), keeping what
-    /// was planned; a meal whose type, or a dish that, is gone is dropped.
+    /// was planned; a meal whose type, or a dish that, is gone is dropped. A day whose plan was cleared starts empty.
     /// </summary>
     public void Refresh(IReadOnlyList<MealType> types, IReadOnlyList<Dish> dishes)
     {
+        if (_planId is { } plan && App.Plans.GetById(plan) == null)
+            Load(Date);
         _types = types;
         _dishes = dishes;
         var typeById = types.ToDictionary(t => t.Id);
@@ -112,6 +114,9 @@ public partial class DayEditor : PanelContainer
         _notice.Visible = _notice.Text.Length > 0;
         Render();
     }
+
+    /// <summary>Whether <paramref name="meal"/> is still on the day.</summary>
+    public bool Has(MealDraft meal) => _draft.Contains(meal);
 
     /// <summary>Adds a dish picked for <paramref name="meal"/>; a dish can be added more than once.</summary>
     public void AddDish(MealDraft meal, Guid dishId)

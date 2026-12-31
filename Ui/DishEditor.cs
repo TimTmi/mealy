@@ -34,6 +34,9 @@ public partial class DishEditor : PanelContainer
     /// <summary>The dish the editor was on (null for a new one that wasn't saved), and whether it saved.</summary>
     public event Action<Guid?, bool>? Closed;
 
+    /// <summary>The dish being edited, null for a new one.</summary>
+    public Guid? DishId => _id;
+
     private App App => (App)GetTree().CurrentScene;
 
     private IEnumerable<DishLine> Lines => _lines.GetChildren().Cast<DishLine>().Where(l => !l.IsQueuedForDeletion());

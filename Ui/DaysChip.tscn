@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Ui/DaysChip.cs" id="1_chip"]
+
+[node name="DaysChip" type="PanelContainer"]
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChipBox"
+script = ExtResource("1_chip")
+
+[node name="Layout" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Next" type="Label" parent="Layout"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Next"
+
+[node name="Days" type="LineEdit" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipEdit"
+text = "7"
+alignment = 1
+max_length = 3
+virtual_keyboard_type = 2
+select_all_on_focus = true
+context_menu_enabled = false
+
+[node name="Unit" type="Label" parent="Layout"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "days"

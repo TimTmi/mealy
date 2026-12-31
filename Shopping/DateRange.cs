@@ -17,9 +17,9 @@ public readonly record struct DateRange(DateOnly From, DateOnly To)
 
     public static DateRange Single(DateOnly day) => new(day, day);
 
-    /// <summary>What is left of the week starting on <paramref name="monday"/>, today included; empty once it is over.</summary>
-    public static DateRange RestOfWeek(DateOnly today, DateOnly monday) =>
-        new(monday > today ? monday : today, monday.AddDays(6));
+    /// <summary>What is left of the week starting on <paramref name="weekStart"/>, today included; empty once it is over.</summary>
+    public static DateRange RestOfWeek(DateOnly today, DateOnly weekStart) =>
+        new(weekStart > today ? weekStart : today, weekStart.AddDays(6));
 
     /// <summary>The range with another first day; the last day moves along if it would come before it.</summary>
     public DateRange StartingOn(DateOnly from) => new(from, To < from ? from : To);

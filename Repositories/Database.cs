@@ -13,7 +13,7 @@ namespace mealy.Repositories;
 /// </summary>
 public sealed class Database : IDisposable
 {
-    public const int SchemaVersion = 11;
+    public const int SchemaVersion = 12;
 
     public SqliteConnection Connection { get; }
 
@@ -108,6 +108,11 @@ public sealed class Database : IDisposable
             Execute(SchemaV11);
         }
 
+        if (version < 12)
+        {
+            Execute(SchemaV12);
+        }
+
         if (version < SchemaVersion)
         {
             Execute($"PRAGMA user_version = {SchemaVersion};");
@@ -115,6 +120,25 @@ public sealed class Database : IDisposable
 
         transaction.Commit();
     }
+
+    /// <summary>
+    /// Writes a consistent copy of the whole database to <paramref name="path"/>, replacing what is there. Can't run
+    /// inside a transaction.
+    /// </summary>
+    internal void BackUpTo(string path)
+    {
+        // Not pooled, so the file is closed on return.
+        var connectionString = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString();
+        using var copy = new SqliteConnection(connectionString);
+        copy.Open();
+        Connection.BackupDatabase(copy);
+    }
+
+    /// <summary>
+    /// Puts the default units, categories and meal types into their emptied tables, as in a new database: the v1 rows
+    /// with their v5 colours and icons and their v8 order.
+    /// </summary>
+    internal void SeedLookups() => Execute(SeedV1 + SeedV5 + OrderSeededMealTypes);
 
     /// <summary>Runs a statement. Parameter values go through <see cref="ToDbValue"/>.</summary>
     internal void Execute(string sql, params (string Name, object? Value)[] parameters)
@@ -353,6 +377,25 @@ public sealed class Database : IDisposable
             is_bought  INTEGER NOT NULL DEFAULT 0 CHECK (is_bought IN (0, 1)),
             is_removed INTEGER NOT NULL DEFAULT 0 CHECK (is_removed IN (0, 1))
         ) STRICT;
+        """;
+
+    // The user's settings (D23): one row, always there. week_start is a DayOfWeek: 0 Sunday, 1 Monday.
+    private const string SchemaV12 = """
+        CREATE TABLE settings (
+            id               INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+            shopping_days    INTEGER NOT NULL DEFAULT 7 CHECK (shopping_days BETWEEN 1 AND 999),
+            shops_whole_plan INTEGER NOT NULL DEFAULT 0 CHECK (shops_whole_plan IN (0, 1)),
+            includes_today   INTEGER NOT NULL DEFAULT 0 CHECK (includes_today IN (0, 1)),
+            week_start       INTEGER NOT NULL DEFAULT 1 CHECK (week_start IN (0, 1))
+        ) STRICT;
+        INSERT INTO settings (id) VALUES (1);
+        """;
+
+    // SeedV1 lists the meal types in eating order.
+    private const string OrderSeededMealTypes = """
+        UPDATE meal_type SET position = o.position
+        FROM (SELECT id, row_number() OVER (ORDER BY rowid) - 1 AS position FROM meal_type) AS o
+        WHERE o.id = meal_type.id;
         """;
 
     // Frozen v6 step, run before SchemaV6: the same renaming as RenameDuplicateIngredientsV3, for dishes.

@@ -103,6 +103,9 @@ public partial class DishesTab : VBoxContainer
         _list.CategoryFilter = _category;
         _list.FavoritesOnly = _favoritesOnly;
         _list.Reload(canAdd: _categories.Count > 0);
+        // Its dish was cleared: saving would bring it back.
+        if (_editor.Visible && _editor.DishId is { } edited && App.Dishes.GetById(edited) == null)
+            ShowEditor(false);
         if (_editor.Visible)
             _editor.Refresh(_categories, App.Ingredients.GetAll());
     }
