@@ -18,15 +18,13 @@ public sealed class DataCleanerTests : IDisposable
     private static readonly string[] All = [.. Shopping, .. Plan, .. Dishes, "ingredient", .. Lookups, "settings"];
 
     private readonly string _folder = Directory.CreateTempSubdirectory("mealy-test-").FullName;
-    private readonly string _backups;
     private readonly Database _db;
     private readonly DataCleaner _cleaner;
 
     public DataCleanerTests()
     {
-        _backups = Path.Combine(_folder, "backups");
         _db = new Database(Path.Combine(_folder, "mealy.db"));
-        _cleaner = new DataCleaner(_db, _backups);
+        _cleaner = new DataCleaner(_db);
 
         // On top of the seeded dishes and ingredients, a row in every table, and defaults the user changed or deleted.
         var units = new UnitRepository(_db);
@@ -110,62 +108,6 @@ public sealed class DataCleanerTests : IDisposable
         Assert.Empty(Rows(reopened, "ingredient"));
     }
 
-    [Fact]
-    public void Clear_BacksUpEverythingFirst()
-    {
-        var before = Snapshot(_db);
-
-        var path = _cleaner.Clear(ClearScope.All);
-
-        Assert.Equal([path], Directory.GetFiles(_backups)); // and nothing half-written
-        Assert.Matches(@"^mealy-\d{4}-\d\d-\d\d-\d{6}\.db$", Path.GetFileName(path));
-        using var backup = new Database(path);
-        Assert.Equal(before, Snapshot(backup));
-    }
-
-    [Fact]
-    public void Clear_KeepsEarlierBackups()
-    {
-        var paths = Enumerable.Range(0, 3).Select(_ => _cleaner.Clear(ClearScope.Shopping)).ToList();
-
-        Assert.Equal(paths.Order(), Directory.GetFiles(_backups).Order());
-        using var first = new Database(paths[0]);
-        Assert.NotEmpty(Rows(first, "shopping_list")); // not overwritten by the later ones
-    }
-
-    [Theory]
-    [InlineData(ClearScope.Shopping)]
-    [InlineData(ClearScope.All)]
-    public void Clear_WithoutABackup_ChangesNothing(ClearScope scope)
-    {
-        var before = Snapshot(_db);
-        File.WriteAllText(_backups, "a file where the folder should be");
-
-        Assert.Throws<BackupFailedException>(() => _cleaner.Clear(scope));
-
-        Assert.Equal(before, Snapshot(_db));
-    }
-
-    [Fact]
-    public void Clear_WhenTheBackupBreaksOff_ChangesNothing_LeavingNoFile()
-    {
-        var before = Snapshot(_db);
-        // Another connection writing keeps the copy from being read.
-        using var other = new SqliteConnection($"Data Source={Path.Combine(_folder, "mealy.db")};Pooling=False");
-        other.Open();
-        using (var command = other.CreateCommand())
-        {
-            command.CommandText = "BEGIN EXCLUSIVE";
-            command.ExecuteNonQuery();
-        }
-
-        Assert.Throws<BackupFailedException>(() => _cleaner.Clear(ClearScope.All));
-
-        other.Close();
-        Assert.Empty(Directory.GetFiles(_backups));
-        Assert.Equal(before, Snapshot(_db));
-    }
-
     [Theory]
     [InlineData("BEFORE DELETE ON ingredient")] // after shopping, plan and dishes went
     [InlineData("BEFORE INSERT ON meal_type")] // while the defaults come back
@@ -180,6 +122,52 @@ public sealed class DataCleanerTests : IDisposable
         Execute("DROP TRIGGER fail");
         _cleaner.Clear(ClearScope.All); // and it can be tried again
         Assert.Empty(Rows(_db, "ingredient"));
+    }
+
+    [Fact]
+    public void Replace_WithACopy_MakesTheOtherDatabaseTheSame()
+    {
+        Execute("UPDATE dish SET name = 'Phở \"bò\" \\ 🍜' WHERE rowid = 1");
+        using var other = new Database(Path.Combine(_folder, "other.db"));
+
+        new DataCleaner(other).Replace($"\n{_cleaner.CopyAsText()}\n");
+
+        Assert.Equal(Snapshot(_db), Snapshot(other));
+        Assert.Equal(_cleaner.CopyAsText(), new DataCleaner(other).CopyAsText()); // row order too
+    }
+
+    [Fact]
+    public void Replace_WithTextThatIsNoCopy_ChangesNothing()
+    {
+        var before = Snapshot(_db);
+        var copy = _cleaner.CopyAsText();
+        var version = $"\"mealy\":{Database.SchemaVersion}";
+
+        Assert.All(
+            ["", "milk, eggs", "[]", "{}", copy[..^1], copy[..(copy.Length / 2)], copy.Replace(version, "\"mealy\":1")],
+            text => Assert.Throws<FormatException>(() => _cleaner.Replace(text)));
+
+        Assert.Equal(before, Snapshot(_db));
+    }
+
+    [Theory]
+    [InlineData("\"dish\":", "\"dishes\":")] // a table missing
+    [InlineData("\"is_favorite\":", "\"favorite\":")] // a column missing
+    [InlineData("\"week_start\":0", "\"week_start\":9")] // a value the database refuses
+    [InlineData("\"week_start\":0", "\"week_start\":[]")]
+    [InlineData("\"unit\":[", "\"unit\":[],\"old\":[")] // rows that refer to missing ones, found on commit
+    [InlineData("\"settings\":[", "\"settings\":[],\"old\":[")]
+    public void Replace_WithDamagedData_ChangesNothing(string text, string damaged)
+    {
+        var before = Snapshot(_db);
+        var copy = _cleaner.CopyAsText();
+        Assert.Contains(text, copy);
+
+        Assert.Throws<FormatException>(() => _cleaner.Replace(copy.Replace(text, damaged)));
+
+        Assert.Equal(before, Snapshot(_db));
+        _cleaner.Replace(copy); // and it can be tried again
+        Assert.Equal(before, Snapshot(_db));
     }
 
     private static Dictionary<string, List<string>> Snapshot(Database db) => All.ToDictionary(t => t, t => Rows(db, t));
