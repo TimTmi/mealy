@@ -9,8 +9,10 @@ namespace mealy.Ui;
 /// Mode state and rows of a list edited inline (add row on top, edit in place, delete confirm).
 /// The host owns the items (<c>ids</c> in display order, <c>matches</c> filters them), the draft and the
 /// saving; this owns which row shows what, and focus. <c>show</c> and <c>wire</c> get a null id for the add row.
-/// Rows are rebuilt only when content changes (<see cref="QueueRender"/>, <see cref="Finish"/>), deferred,
-/// never inside the sender's callback. Starting or ending an action switches only the rows involved.
+/// Rows are added and removed only when content changes (<see cref="QueueRender"/>, <see cref="Finish"/>), deferred,
+/// never inside the sender's callback; the row of an item still listed is kept and shown again, since creating rows
+/// is slow on a phone. So <c>wire</c> runs once per row, and <c>show</c> must set everything that can change.
+/// Starting or ending an action switches only the rows involved.
 /// With <c>heading</c>, a <see cref="TileHeading"/> goes before the first shown row of each run of rows with the
 /// same heading (null: none).
 /// </summary>
@@ -54,7 +56,7 @@ public sealed class InlineRows<TRow>(
         Target = target;
         modeChanged();
         if (_renderQueued)
-            return; // the pending rebuild shows the new mode
+            return; // the pending render shows the new mode
 
         if (wasAdding && _addRow != null)
         {
@@ -74,9 +76,8 @@ public sealed class InlineRows<TRow>(
 
         if (mode == InlineMode.Adding)
         {
-            _addRow = AddRow(null);
-            container.MoveChild(_addRow, 0);
-            _addRow.TakeFocusAfterLayout();
+            ShowAddRow();
+            _addRow!.TakeFocusAfterLayout();
         }
         else if (ActiveRow is { } row)
         {
@@ -86,7 +87,7 @@ public sealed class InlineRows<TRow>(
 
         rowsChanged();
 
-        // A row kept on screen only because it was being edited leaves with the next rebuild.
+        // A row kept on screen only because it was being edited leaves with the next render.
         if (previous != null && !wasAdding && !matches(previousTarget))
             QueueRender();
     }
@@ -100,33 +101,13 @@ public sealed class InlineRows<TRow>(
     }
 
     /// <summary>
-    /// Puts the rows in the order <c>ids</c> gives now and shows each again, without rebuilding them, so focus
-    /// and expanded tiles stay (e.g. after moving an item, or when picked counts change).
+    /// Puts the rows in the order <c>ids</c> gives now and shows each again, without adding or removing any
+    /// (e.g. after moving an item, or when picked counts change).
     /// </summary>
     public void Refresh()
     {
-        if (_renderQueued)
-            return; // the pending rebuild orders them
-        foreach (var old in container.GetChildren().OfType<TileHeading>())
-        {
-            container.RemoveChild(old);
-            old.QueueFree();
-        }
-
-        var index = _addRow == null ? 0 : 1;
-        string? last = null;
-        foreach (var id in ids())
-        {
-            if (!_rowById.TryGetValue(id, out var row))
-                continue;
-            if (Heading(id, ref last) is { } title)
-            {
-                container.AddChild(title);
-                container.MoveChild(title, index++);
-            }
-            container.MoveChild(row, index++);
-            show(row, id);
-        }
+        if (!_renderQueued) // else the pending render does it
+            Arrange(ids().Where(_rowById.ContainsKey).ToList());
     }
 
     public void QueueRender()
@@ -141,12 +122,8 @@ public sealed class InlineRows<TRow>(
     {
         _renderQueued = false;
 
-        foreach (var child in container.GetChildren())
-        {
-            container.RemoveChild(child);
-            child.QueueFree();
-        }
-        _rowById.Clear();
+        if (_addRow != null)
+            Remove(_addRow);
         _addRow = null;
 
         var all = ids().ToList();
@@ -154,22 +131,53 @@ public sealed class InlineRows<TRow>(
         if (editing && !all.Contains(Target))
             Mode = InlineMode.View; // the item is gone (e.g. reloaded)
 
-        if (Mode == InlineMode.Adding)
-            _addRow = AddRow(null);
-
-        string? last = null;
-        foreach (var id in all.Where(id => matches(id) || (id == Target && editing)))
+        var shown = all.Where(id => matches(id) || (id == Target && editing)).ToList();
+        foreach (var id in _rowById.Keys.Except(shown).ToList())
         {
-            if (Heading(id, ref last) is { } title)
-                container.AddChild(title);
-            _rowById[id] = AddRow(id);
+            Remove(_rowById[id]);
+            _rowById.Remove(id);
         }
+
+        foreach (var id in shown.Where(id => !_rowById.ContainsKey(id)))
+            _rowById[id] = AddRow(id);
+
+        if (Mode == InlineMode.Adding)
+            ShowAddRow();
+        Arrange(shown);
 
         rowsChanged();
 
         if (_focusAfterRender is { } focus && _rowById.TryGetValue(focus, out var focused))
             focused.TakeFocusAfterLayout();
         _focusAfterRender = null;
+    }
+
+    // Puts the rows of these items in this order, after the add row and under fresh headings, and shows each.
+    private void Arrange(IReadOnlyList<Guid> order)
+    {
+        foreach (var old in container.GetChildren().OfType<TileHeading>())
+            Remove(old);
+
+        var index = _addRow == null ? 0 : 1;
+        string? last = null;
+        foreach (var id in order)
+        {
+            if (Heading(id, ref last) is { } title)
+            {
+                container.AddChild(title);
+                container.MoveChild(title, index++);
+            }
+
+            var row = _rowById[id];
+            container.MoveChild(row, index++);
+            show(row, id);
+        }
+    }
+
+    private void Remove(Node child)
+    {
+        container.RemoveChild(child);
+        child.QueueFree();
     }
 
     // A heading for the row of <paramref name="id"/> if it starts a new run; <paramref name="last"/> tracks the run.
@@ -181,6 +189,13 @@ public sealed class InlineRows<TRow>(
         return starts ? new TileHeading(text!) : null;
     }
 
+    private void ShowAddRow()
+    {
+        _addRow = AddRow(null);
+        container.MoveChild(_addRow, 0);
+        show(_addRow, null);
+    }
+
     private TRow AddRow(Guid? id)
     {
         var row = rowScene.Instantiate<TRow>();
@@ -189,7 +204,6 @@ public sealed class InlineRows<TRow>(
         if (id is { } itemId)
             row.DeleteRequested += () => ChangeMode(InlineMode.ConfirmingDelete, itemId);
         wire(row, id);
-        show(row, id);
         return row;
     }
 }
