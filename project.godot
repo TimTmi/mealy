@@ -13,7 +13,7 @@ config_version=5
 config/name="mealy"
 run/main_scene="uid://du0qxkye182pl"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://Icons/App/Icon.svg"
 
 [display]
 
