@@ -25,6 +25,8 @@ public partial class DishRow : InlineRow
     private static readonly Texture2D Star = GD.Load<Texture2D>("res://Icons/Star.svg");
     private static readonly Texture2D StarFilled = GD.Load<Texture2D>("res://Icons/StarFilled.svg");
 
+    private Dish? _dish;
+    private DateOnly? _lastEaten;
     private int _picked;
     private bool _expanded;
 
@@ -64,15 +66,18 @@ public partial class DishRow : InlineRow
     protected override void ShowExpanded(bool expanded)
     {
         _expanded = expanded;
+        if (expanded && _dish != null)
+            _details.ShowDish(_dish, _lastEaten); // only now: a row per ingredient is slow to build for every tile
         ShowPickButtons();
     }
 
     /// <param name="lastEaten">Its latest plan date up to today; null if never planned (D19).</param>
     public void ShowItem(Dish dish, DateOnly? lastEaten)
     {
-        SetMode(editing: false, confirming: false);
+        _dish = dish;
+        _lastEaten = lastEaten;
+        SetMode(editing: false, confirming: false); // fills the details if expanded
         _name.Text = dish.Name;
-        _details.ShowDish(dish, lastEaten);
         _favorite.Visible = true;
         _favorite.Icon = dish.IsFavorite ? StarFilled : Star;
         _favorite.ThemeTypeVariation = dish.IsFavorite ? "TileButtonAccent" : "TileButton";
