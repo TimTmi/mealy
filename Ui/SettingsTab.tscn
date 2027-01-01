@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://Ui/DaysChip.tscn" id="2_days"]
 [ext_resource type="Texture2D" uid="uid://8e0eil3jre8d" path="res://Icons/ShoppingCart.svg" id="3_shopping"]
 [ext_resource type="Texture2D" uid="uid://unxobciri3lo" path="res://Icons/Calendar.svg" id="4_calendar"]
-[ext_resource type="Texture2D" path="res://Icons/Trash.svg" id="5_clear"]
+[ext_resource type="Texture2D" path="res://Icons/List.svg" id="5_data"]
 
 [node name="Settings" type="ScrollContainer"]
 anchors_preset = 15
@@ -131,18 +131,44 @@ layout_mode = 2
 focus_mode = 0
 mouse_filter = 2
 theme_type_variation = &"CardTitle"
-text = "Clear data"
-icon = ExtResource("5_clear")
+text = "Data"
+icon = ExtResource("5_data")
 alignment = 0
 
 [node name="Divider" type="HSeparator" parent="Cards/Data/Layout"]
 layout_mode = 2
 mouse_filter = 2
 
+[node name="AboutCopy" type="Label" parent="Cards/Data/Layout"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Copy everything as text and paste it on another device, or keep it somewhere as a backup. Pasting replaces everything here."
+autowrap_mode = 3
+
+[node name="Transfer" type="FlowContainer" parent="Cards/Data/Layout"]
+layout_mode = 2
+theme_type_variation = &"ChipFlow"
+
+[node name="Copy" type="Button" parent="Cards/Data/Layout/Transfer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+text = "Copy"
+
+[node name="Paste" type="Button" parent="Cards/Data/Layout/Transfer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChipOutlined"
+text = "Paste"
+
+[node name="ClearDivider" type="HSeparator" parent="Cards/Data/Layout"]
+layout_mode = 2
+mouse_filter = 2
+
 [node name="About" type="Label" parent="Cards/Data/Layout"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "What depends on it goes too: ingredients take the dishes along, dishes the plan, and the plan the shopping list. A backup is saved first."
+text = "Clear some of the data, or everything. What depends on it goes too: ingredients take the dishes along, dishes the plan, and the plan the shopping list. There is no undo: copy the data first to keep it."
 autowrap_mode = 3
 
 [node name="Scopes" type="FlowContainer" parent="Cards/Data/Layout"]
@@ -190,7 +216,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 
-[node name="Clear" type="Button" parent="Cards/Data/Layout/Confirm"]
+[node name="Confirmed" type="Button" parent="Cards/Data/Layout/Confirm"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
@@ -217,10 +243,3 @@ layout_mode = 2
 visible = false
 theme_type_variation = &"ErrorLabel"
 autowrap_mode = 3
-
-[node name="OpenBackups" type="Button" parent="Cards/Data/Layout"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"ChipOutlined"
-text = "Open backup folder"

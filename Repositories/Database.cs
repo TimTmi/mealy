@@ -122,19 +122,6 @@ public sealed class Database : IDisposable
     }
 
     /// <summary>
-    /// Writes a consistent copy of the whole database to <paramref name="path"/>, replacing what is there. Can't run
-    /// inside a transaction.
-    /// </summary>
-    internal void BackUpTo(string path)
-    {
-        // Not pooled, so the file is closed on return.
-        var connectionString = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString();
-        using var copy = new SqliteConnection(connectionString);
-        copy.Open();
-        Connection.BackupDatabase(copy);
-    }
-
-    /// <summary>
     /// Puts the default units, categories and meal types into their emptied tables, as in a new database: the v1 rows
     /// with their v5 colours and icons and their v8 order.
     /// </summary>

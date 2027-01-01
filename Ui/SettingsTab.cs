@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Godot;
 using mealy.Repositories;
 using mealy.Settings;
@@ -7,9 +6,10 @@ using mealy.Settings;
 namespace mealy.Ui;
 
 /// <summary>
-/// The Settings screen (D23): what a new shopping list covers, the first day of the week, and clearing data. A setting
-/// is saved as soon as it is changed. Clearing asks in place first and always makes a backup. The other screens
-/// reload when they are shown, so they pick up both.
+/// The Settings screen (D23): what a new shopping list covers, the first day of the week, copying all data to another
+/// device through the clipboard (D24), and clearing data. A setting is saved as soon as it is changed. Clearing and
+/// pasting ask in place first. The other screens reload when they are shown, so they pick up
+/// changes; pasting restarts the whole scene.
 /// </summary>
 public partial class SettingsTab : ScrollContainer
 {
@@ -20,13 +20,12 @@ public partial class SettingsTab : ScrollContainer
     private Button _sunday = null!;
     private Control _confirm = null!;
     private Label _question = null!;
-    private Button _clear = null!;
+    private Button _confirmed = null!;
     private Button _keep = null!;
     private Label _done = null!;
     private Label _error = null!;
-    private Button _openBackups = null!;
 
-    private (ClearScope Scope, Button Button) _asked;
+    private (Button Button, Action Confirmed) _asked;
 
     private App App => (App)GetTree().CurrentScene;
 
@@ -39,11 +38,10 @@ public partial class SettingsTab : ScrollContainer
         _sunday = GetNode<Button>("%Sunday");
         _confirm = GetNode<Control>("%Confirm");
         _question = GetNode<Label>("%Question");
-        _clear = GetNode<Button>("%Clear");
+        _confirmed = GetNode<Button>("%Confirmed");
         _keep = GetNode<Button>("%Keep");
         _done = GetNode<Label>("%Done");
         _error = GetNode<Label>("%Error");
-        _openBackups = GetNode<Button>("%OpenBackups");
 
         _nextDays.Picked += () => Change(s => s with { ShoppingDays = _nextDays.Days, ShopsWholePlan = false });
         _wholePlan.Pressed += () => Change(s => s with { ShopsWholePlan = true });
@@ -54,12 +52,23 @@ public partial class SettingsTab : ScrollContainer
         foreach (var scope in Enum.GetValues<ClearScope>())
         {
             var button = GetNode<Button>($"%Clear{scope}");
-            button.Pressed += () => Ask(scope, button);
+            button.Pressed += () => AskToClear(scope, button);
         }
 
-        _clear.Pressed += Clear;
+        GetNode<Button>("%Copy").Pressed += Copy;
+        var paste = GetNode<Button>("%Paste");
+        paste.Pressed += () => Ask(
+            paste,
+            "Replace everything in Mealy with the copied data? All dishes, plans, lists and settings on this device go.",
+            "Replace",
+            Paste);
+
+        _confirmed.Pressed += () =>
+        {
+            CloseQuestion();
+            _asked.Confirmed();
+        };
         _keep.Pressed += CloseQuestion;
-        _openBackups.Pressed += OpenBackups;
 
         // Also fires when an ancestor is shown or hidden.
         VisibilityChanged += () =>
@@ -97,7 +106,7 @@ public partial class SettingsTab : ScrollContainer
         _sunday.SetPressedNoSignal(settings.WeekStart == DayOfWeek.Sunday);
     }
 
-    private void Ask(ClearScope scope, Button button)
+    private void AskToClear(ClearScope scope, Button button)
     {
         const string shopping = "the shopping list with its ticks, changed amounts and added items";
         const string plan = $"every planned day with its meals, and {shopping}";
@@ -111,12 +120,21 @@ public partial class SettingsTab : ScrollContainer
             ClearScope.Ingredients => ("ingredients", ingredients),
             _ => ("everything", $"all units, categories and meal types, {ingredients}"),
         };
-        _asked = (scope, button);
-        _question.Text = $"Clear {title}? This deletes {what}."
+        Ask(
+            button,
+            $"Clear {title}? This deletes {what}."
             + (scope == ClearScope.All
                 ? " Only the default units, categories and meal types come back. Your settings stay."
-                : "")
-            + " A backup is saved first.";
+                : ""),
+            "Clear",
+            () => Clear(scope));
+    }
+
+    private void Ask(Button button, string question, string confirm, Action confirmed)
+    {
+        _asked = (button, confirmed);
+        _question.Text = question;
+        _confirmed.Text = confirm;
         ShowResult();
         _confirm.Show();
         _keep.GrabFocus();
@@ -128,27 +146,43 @@ public partial class SettingsTab : ScrollContainer
         _confirm.Hide();
     }
 
-    private void Clear()
+    private void Copy()
     {
-        CloseQuestion();
+        _confirm.Hide();
+        DisplayServer.ClipboardSet(App.Cleaner.CopyAsText());
+        ShowResult(done: "Copied. Send the text to the other device, copy it there and press Paste in Mealy's settings.");
+    }
+
+    private void Paste()
+    {
         try
         {
-            ShowResult(done: $"Cleared. The backup is {App.Cleaner.Clear(_asked.Scope)}");
+            App.Cleaner.Replace(DisplayServer.ClipboardGet());
         }
         catch (Exception e)
         {
-            GD.PushError($"Could not clear {_asked.Scope}: {e}");
-            ShowResult(error: e is BackupFailedException
-                ? $"Nothing was cleared. {e.Message}"
-                : $"Nothing was cleared, something went wrong: {e.Message}");
+            GD.PushError($"Could not replace the data: {e}");
+            ShowResult(error: $"Nothing was replaced. {e.Message}");
+            return;
         }
+
+        // Starts over on the new data, so no open editor can save an old draft into it. Deferred: this runs in a
+        // signal of a button that goes away.
+        GetTree().CallDeferred(SceneTree.MethodName.ReloadCurrentScene);
     }
 
-    private void OpenBackups()
+    private void Clear(ClearScope scope)
     {
-        var error = OS.ShellOpen(App.Cleaner.BackupFolder);
-        if (error != Error.Ok)
-            ShowResult(error: $"The folder could not be opened ({error}): {App.Cleaner.BackupFolder}");
+        try
+        {
+            App.Cleaner.Clear(scope);
+            ShowResult(done: "Cleared.");
+        }
+        catch (Exception e)
+        {
+            GD.PushError($"Could not clear {scope}: {e}");
+            ShowResult(error: $"Nothing was cleared, something went wrong: {e.Message}");
+        }
     }
 
     private void ShowResult(string done = "", string error = "")
@@ -157,7 +191,5 @@ public partial class SettingsTab : ScrollContainer
         _done.Visible = done.Length > 0;
         _error.Text = error;
         _error.Visible = error.Length > 0;
-        _openBackups.Disabled = !Directory.Exists(App.Cleaner.BackupFolder);
-        _openBackups.TooltipText = _openBackups.Disabled ? "No backups yet" : App.Cleaner.BackupFolder;
     }
 }
