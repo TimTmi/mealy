@@ -23,7 +23,6 @@ public partial class PlanTab : VBoxContainer
         _picker = GetNode<DishPicker>("Picker");
 
         _week.DayRequested += OpenDay;
-        _week.DishesRequested += GoToDishes;
         _week.ShoppingRequested += () => ((ShoppingTab)Shell.Of(this).Navigate("Shopping")).StartWeek(_week.Start);
         _editor.Closed += CloseDay;
         _editor.PickRequested += OpenPicker;
@@ -55,12 +54,11 @@ public partial class PlanTab : VBoxContainer
 
     private void Reload()
     {
-        var dishes = App.Dishes.GetAll();
-        _week.Reload(hasDishes: dishes.Count > 0);
+        _week.Reload();
         if (_week.Visible && _week.ShowsToday)
             _week.ScrollToToday();
         if (!_week.Visible)
-            _editor.Refresh(App.MealTypes.GetAll(), dishes);
+            _editor.Refresh(App.MealTypes.GetAll(), App.Dishes.GetAll());
         if (_picker.Visible && _picking != null)
         {
             if (_editor.Has(_picking))
@@ -100,12 +98,6 @@ public partial class PlanTab : VBoxContainer
         if (_picking != null)
             _editor.FocusMeal(_picking);
         _picking = null;
-    }
-
-    private void GoToDishes()
-    {
-        if (Shell.Of(this).Navigate("Dishes") is TabContainer library)
-            library.CurrentTab = library.GetNode<Control>("Dishes").GetIndex();
     }
 
     private void Show(Control screen)

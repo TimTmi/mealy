@@ -16,12 +16,10 @@ public partial class WeekView : PanelContainer
 
     private Button _title = null!;
     private Button _shopping = null!;
-    private Control _noDishes = null!;
     private ScrollContainer _scroll = null!;
     private readonly List<DayBlock> _days = [];
 
     public event Action<DateOnly>? DayRequested;
-    public event Action? DishesRequested;
     public event Action? ShoppingRequested;
 
     /// <summary>The first day of the week shown.</summary>
@@ -37,11 +35,9 @@ public partial class WeekView : PanelContainer
         _title = GetNode<Button>("%Title");
         _shopping = GetNode<Button>("%Shopping");
         _shopping.Pressed += () => ShoppingRequested?.Invoke();
-        _noDishes = GetNode<Control>("%NoDishes");
         _scroll = GetNode<ScrollContainer>("%Scroll");
         GetNode<Button>("%Previous").Pressed += () => ShowWeek(Start.AddDays(-7));
         GetNode<Button>("%Next").Pressed += () => ShowWeek(Start.AddDays(7));
-        GetNode<Button>("%GoToDishes").Pressed += () => DishesRequested?.Invoke();
 
         var grid = GetNode<Container>("%Days");
         for (var i = 0; i < 7; i++)
@@ -53,10 +49,9 @@ public partial class WeekView : PanelContainer
         }
     }
 
-    /// <summary>Reloads the week's plans and which day weeks start on; without any dishes it points to the Dishes tab.</summary>
-    public void Reload(bool hasDishes)
+    /// <summary>Reloads the week's plans and which day weeks start on.</summary>
+    public void Reload()
     {
-        _noDishes.Visible = !hasDishes;
         Start = PlanDates.Realign(Start, App.Settings.Get().WeekStart, PlanDates.Today);
         Render();
     }
